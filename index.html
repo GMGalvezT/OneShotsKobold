@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pantalla del GM: Las Espinas del Rosal Delirante</title>
+    <style>
+        :root {
+            --bg-color: #120f0f;
+            --panel-bg: #1c1616;
+            --accent-gold: #d4af37;
+            --accent-red: #8b0000;
+            --text-light: #f4f1ea;
+            --text-muted: #a9a095;
+            --border-color: #3a2e2e;
+        }
+
+        body {
+            font-family: 'Georgia', 'Times New Roman', serif;
+            background-color: var(--bg-color);
+            color: var(--text-light);
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+            background-image: radial-gradient(circle, #221818 0%, #120f0f 100%);
+        }
+
+        header {
+            text-align: center;
+            border-bottom: 2px solid var(--accent-gold);
+            padding-bottom: 15px;
+            margin-bottom: 25px;
+        }
+
+        header h1 {
+            font-family: 'Cinzel', serif;
+            color: var(--accent-gold);
+            margin: 0;
+            font-size: 2.2rem;
+            letter-spacing: 2px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+        }
+
+        header p {
+            font-style: italic;
+            color: var(--text-muted);
+            margin: 5px 0 0 0;
+        }
+
+        .grid-container {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 1024px) {
+            .grid-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            background-color: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 20px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+            position: relative;
+        }
+
+        .panel::before {
+            content: '';
+            position: absolute;
+            top: 4px; left: 4px; right: 4px; bottom: 4px;
+            border: 1px solid rgba(212, 175, 55, 0.15);
+            pointer-events: none;
+            border-radius: 4px;
+        }
+
+        .panel-title {
+            color: var(--accent-gold);
+            font-size: 1.3rem;
+            margin-top: 0;
+            margin-bottom: 15px;
+            border-bottom: 1px solid var(--accent-red);
+            padding-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* TRACKERS */
+        .tracker-container {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .tracker {
+            background-color: rgba(0,0,0,0.3);
+            padding: 15px;
+            border-radius: 4px;
+            border-left: 4px solid var(--accent-red);
+        }
+
+        .tracker.gold-border {
+            border-left: 4px solid var(--accent-gold);
+        }
+
+        .tracker-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .tracker-name {
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        .tracker-value {
+            font-size: 1.8rem;
+            font-family: monospace;
+            color: var(--accent-gold);
+            font-weight: bold;
+        }
+
+        .tracker-controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .btn {
+            background-color: var(--accent-red);
+            color: var(--text-light);
+            border: 1px solid var(--accent-gold);
+            padding: 6px 15px;
+            font-family: 'Georgia', serif;
+            font-size: 1rem;
+            cursor: pointer;
+            border-radius: 3px;
+            transition: all 0.2s;
+        }
+
+        .btn:hover {
+            background-color: #a00000;
+            transform: scale(1.05);
+        }
+
+        .btn-gold {
+            background-color: #4a3c1c;
+            border-color: var(--accent-gold);
+        }
+        .btn-gold:hover {
+            background-color: #685324;
+        }
+
+        .tracker-warning {
+            font-size: 0.9rem;
+            font-style: italic;
+            color: var(--text-muted);
+            min-height: 40px;
+        }
+
+        /* TABS SYSTEM */
+        .tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-bottom: 15px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .tab-btn {
+            background-color: rgba(28, 22, 22, 0.6);
+            color: var(--text-muted);
+            border: 1px solid var(--border-color);
+            border-bottom: none;
+            padding: 8px 16px;
+            cursor: pointer;
+            font-family: 'Georgia', serif;
+            font-size: 0.95rem;
+            border-radius: 4px 4px 0 0;
+            transition: all 0.2s;
+        }
+
+        .tab-btn.active {
+            background-color: var(--panel-bg);
+            color: var(--accent-gold);
+            border-color: var(--border-color) var(--border-color) var(--panel-bg);
+            font-weight: bold;
+            position: relative;
+            z-index: 2;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* CHARACTERS MATRIX */
+        .char-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+
+        .char-table th, .char-table td {
+            border: 1px solid var(--border-color);
+            padding: 8px;
+            text-align: left;
+        }
+
+        .char-table th {
+            background-color: var(--accent-red);
+            color: var(--text-light);
+            font-family: 'Cinzel', serif;
+            font-size: 0.85rem;
+            letter-spacing: 1px;
+        }
+
+        .char-table tr:nth-child(even) {
+            background-color: rgba(255,255,255,0.02);
+        }
+
+        .clan-uni { color: #d6bbf0; }
+        .clan-sco { color: #f09595; }
+
+        /* ATMOSPHERE TEXTS */
+        .quote-box {
+            background-color: rgba(0,0,0,0.4);
+            border: 1px dashed var(--accent-gold);
+            padding: 15px;
+            border-radius: 4px;
+            margin-top: 15px;
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-style: italic;
+            text-align: center;
+            color: #ffeed3;
+        }
+
+        /* DUEL CALCULATOR / STEPS */
+        .duel-step {
+            background-color: rgba(0,0,0,0.2);
+            padding: 12px;
+            border-radius: 4px;
+            margin-bottom: 12px;
+            border-left: 2px solid var(--accent-gold);
+        }
+
+        .duel-step h4 {
+            margin: 0 0 5px 0;
+            color: var(--accent-gold);
+            font-family: 'Cinzel', serif;
+            font-size: 1rem;
+        }
+
+        .duel-step ul {
+            margin: 5px 0 0 0;
+            padding-left: 20px;
+        }
+
+        .duel-step li {
+            margin-bottom: 4px;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>LAS ESPINAS DEL ROSAL DELIRANTE</h1>
+        <p>Asistente Interactivo de Campaña del Game Master — L5R 4ª Edición</p>
+    </header>
+
+    <div class="grid-container">
+        
+        <!-- COLUMNA IZQUIERDA: CONTADORES Y AMBIENTE -->
+        <div class="tracker-container">
+            
+            <div class="panel">
+                <h2 class="panel-title">Estado de la Tregua</h2>
+                
+                <div class="tracker-container">
+                    <!-- SOSPECHA -->
+                    <div class="tracker gold-border">
+                        <div class="tracker-header">
+                            <span class="tracker-name">Sospecha del Secreto (Giri vs Ninjo)</span>
+                            <span id="sospecha-val" class="tracker-value">0</span>
+                        </div>
+                        <div class="tracker-controls">
+                            <button class="btn btn-gold" onclick="adjustValue('sospecha', -1)">- 1</button>
+                            <button class="btn btn-gold" onclick="adjustValue('sospecha', 1)">+ 1</button>
+                        </div>
+                        <div id="sospecha-warning" class="tracker-warning">Las miradas se cruzan. Nadie sospecha de los herederos aún. El secreto está a salvo bajo el velo del decoro.</div>
+                    </div>
+
+                    <!-- TENSIÓN DEL OASIS -->
+                    <div class="tracker">
+                        <div class="tracker-header">
+                            <span class="tracker-name">Tensión Militar del Oasis</span>
+                            <span id="tension-val" class="tracker-value">0</span>
+                        </div>
+                        <div class="tracker-controls">
+                            <button class="btn" onclick="adjustValue('tension', -1)">- 1</button>
+                            <button class="btn" onclick="adjustValue('tension', 1)">+ 1</button>
+                        </div>
+                        <div id="tension-warning" class="tracker-warning">Las piras funerarias se enfrían. Una tensa calma domina el Oasis del Loto de Fuego. Se respeta la tregua de sangre.</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ATMOSFERA / GENERADOR LÍRICO -->
+            <div class="panel">
+                <h2 class="panel-title">El Clamor de las Espinas</h2>
+                <p style="font-size: 0.9rem; color: var(--text-muted);">Haz clic para generar un susurro lírico o una descripción dramática para tus jugadores:</p>
+                <div style="display: flex; flex-direction: column; gap: 8px;">
+                    <button class="btn btn-gold" onclick="generateQuote('amor')">El Delirio de los Amantes</button>
+                    <button class="btn" onclick="generateQuote('tragedia')">El Dolor del Acero</button>
+                    <button class="btn btn-gold" onclick="generateQuote('desierto')">El Viento de las Arenas</button>
+                </div>
+                <div id="quote-display" class="quote-box">
+                    "Yo buscaba en tu cariño un amor que no he tenido... Se me escapa de las manos tu rosal que es mi delirio..."
+                </div>
+            </div>
+
+        </div>
+
+        <!-- COLUMNA DERECHA: PESTAÑAS (AVENTURA, PERSONAJES, REGLAS, DUELOS) -->
+        <div class="panel">
+            <div class="tabs">
+                <button class="tab-btn active" onclick="switchTab('tab-actos')">Estructura</button>
+                <button class="tab-btn" onclick="switchTab('tab-personajes')">Matriz de Samuráis</button>
+                <button class="tab-btn" onclick="switchTab('tab-reglas')">Guía de Reglas</button>
+                <button class="tab-btn" onclick="switchTab('tab-duelo')">Duelo (Iaijutsu)</button>
+            </div>
+
+            <!-- CONTENIDO PESTAÑA: ESTRUCTURA -->
+            <div id="tab-actos" class="tab-content active">
+                <h3 style="color: var(--accent-gold); margin-top:0;">Acto I: Las Espinas de la Guerra</h3>
+                <p><strong>Cena de Protocolo:</strong> Exige tiradas de <em>Etiqueta (Conversación) / Consciencia</em> para mantener el honor. Los PJ pueden encontrar la carta perfumada con tiradas de <em>Investigación (Notar) / Percepción (ND 15)</em>.</p>
+                
+                <h3 style="color: var(--accent-gold);">Acto II: El Rosal Secreto</h3>
+                <p>A medianoche, los PJ descubren a los herederos reunidos. Exige tirada de <strong>Resistencia Emocional</strong> (Voluntad ND 20). Los herederos apelan a la <strong>Compasión (Jin)</strong> y al <strong>Deber Verdadero (Chugo)</strong>.</p>
+                
+                <h3 style="color: var(--accent-gold);">Acto III: Los Tres Clímax Posibles</h3>
+                <ul>
+                    <li><strong>Final 1 (La Fuga):</strong> Plan encubierto. Actuación (Teatro) / Carisma vs Investigación (Percepción ND 25). Huida bajo tormenta de arena.</li>
+                    <li><strong>Final 2 (Victoria y Tragedia):</strong> Duelo de Iaijutsu a Muerte. El vencedor decapita al amado como <em>Kaishakunin</em> (Kenjutsu / Agilidad ND 20). Siente la desventaja <em>Lost Love</em>.</li>
+                    <li><strong>Final 3 (Traición):</strong> Los amantes son deshonrados y condenados. El oasis se tiñe de rojo con mecánicas de <strong>Batalla de Masas</strong> (Batalla / Percepción).</li>
+                </ul>
+            </div>
+
+            <!-- CONTENIDO PESTAÑA: PERSONAJES -->
+            <div id="tab-personajes" class="tab-content">
+                <table class="char-table">
+                    <thead>
+                        <tr>
+                            <th>Nombre</th>
+                            <th>Escuela</th>
+                            <th>Giri (Deber)</th>
+                            <th>Ninjo (Deseo)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="clan-uni">
+                            <td><strong>Shinjo Jun-ko</strong></td>
+                            <td>Bushi Shinjo R1</td>
+                            <td>Vengar a su padre y aplastar al Escorpión.</td>
+                            <td>Consumar su amor prohibido con Shunsuke.</td>
+                        </tr>
+                        <tr class="clan-uni">
+                            <td><strong>Moto Hideaki</strong></td>
+                            <td>Bushi Moto R1</td>
+                            <td>Aniquilar al Clan Escorpión sin compasión.</td>
+                            <td>Reclamar el mando militar y gloria en la frontera.</td>
+                        </tr>
+                        <tr class="clan-uni">
+                            <td><strong>Iuchi Ayumi</strong></td>
+                            <td>Shugenja Iuchi R1</td>
+                            <td>Proteger el campamento con los kami de aire.</td>
+                            <td>Buscar armonía; paz teológica con Katsuro.</td>
+                        </tr>
+                        <tr class="clan-uni">
+                            <td><strong>Ide Masao</strong></td>
+                            <td>Emisario Ide R1</td>
+                            <td>Forjar una tregua comercial favorable.</td>
+                            <td>Proteger a Jun-ko de un triste destino político.</td>
+                        </tr>
+                        <tr class="clan-sco">
+                            <td><strong>Bayushi Shunsuke</strong></td>
+                            <td>Cortesano Bayushi R1</td>
+                            <td>Vengar a su padre y forzar tregua humillante.</td>
+                            <td>Su obsesión amorosa delirante con Jun-ko.</td>
+                        </tr>
+                        <tr class="clan-sco">
+                            <td><strong>Soshi Kaelen</strong></td>
+                            <td>Infiltrado Shosuro R1</td>
+                            <td>Vigilar a Shunsuke y eliminar amenazas.</td>
+                            <td>Amor secreto por Shunsuke; celos de Jun-ko.</td>
+                        </tr>
+                        <tr class="clan-sco">
+                            <td><strong>Yogo Katsuro</strong></td>
+                            <td>Shugenja Yogo R1</td>
+                            <td>Sostener protecciones y asegurar tregua.</td>
+                            <td>Romper su maldición; paz teológica con Ayumi.</td>
+                        </tr>
+                        <tr class="clan-sco">
+                            <td><strong>Bayushi Kazue</strong></td>
+                            <td>Cortesano Bayushi R1</td>
+                            <td>Explotar los secretos del Unicornio.</td>
+                            <td>Proteger el clan y encauzar al díscolo Shunsuke.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- CONTENIDO PESTAÑA: GUÍA DE REGLAS BÁSICAS -->
+            <div id="tab-reglas" class="tab-content">
+                <h3 style="color: var(--accent-gold); margin-top:0;">El Camino del Samurái: Reglas Rápidas</h3>
+                
+                <div class="duel-step">
+                    <h4>1. El Sistema Roll &amp; Keep (Tirar y Mantener)</h4>
+                    <p>Las tiradas de L5R se expresan como <strong>XkY</strong> (Tirar X dados de 10 caras, Mantener Y dados). Generalmente:</p>
+                    <p style="padding-left: 10px; border-left: 2px solid var(--accent-red);"><strong>Dados a Tirar (X):</strong> Habilidad + Atributo asociado.<br><strong>Dados a Mantener (Y):</strong> El Atributo asociado.</p>
+                </div>
+
+                <div class="duel-step">
+                    <h4>2. Dieces Explosivos</h4>
+                    <p>Cualquier dado Mantenido que obtenga un <strong>10 natural se vuelve a tirar y se suma</strong> al resultado. Si vuelve a salir un 10, ¡explota de nuevo! No hay límite para la gloria o la tragedia en las tiradas.</p>
+                </div>
+
+                <div class="duel-step">
+                    <h4>3. Aumentos (Raises)</h4>
+                    <p>Los jugadores pueden asumir riesgos declarando <strong>Aumentos voluntariamente antes de tirar</strong>. Cada aumento suma <strong>+5 al ND</strong> (Número de Dificultad) de la tirada. Si superas el nuevo ND, logras proezas narrativas (como golpear en puntos débiles o persuadir con mayor profundidad). Si fallas el nuevo ND, la acción falla por completo.</p>
+                </div>
+
+                <div class="duel-step">
+                    <h4>4. Puntos de Vacío (Void Points)</h4>
+                    <p>Representan el centro espiritual del samurái. Un personaje puede gastar un punto de Vacío por asalto para:</p>
+                    <ul>
+                        <li>Sumar <strong>+1k1</strong> a cualquier tirada de Habilidad, Atributo o Daño.</li>
+                        <li>Aumentar temporalmente su ND de Armadura en <strong>+10</strong> por un asalto.</li>
+                        <li>Reducir el daño recibido de un golpe en <strong>10 puntos</strong> (mínimo de 1 punto de daño).</li>
+                    </ul>
+                </div>
+
+                <div class="duel-step">
+                    <h4>5. Mantener la Máscara (On / Reputación)</h4>
+                    <p>Ocultar el dolor, las lágrimas o el romance prohibido (el <strong>Ninjo</strong>) requiere una compostura absoluta. El GM puede exigir una tirada de <strong>Voluntad</strong> pura o <strong>Sinceridad (Honor) / Voluntad</strong> contra un ND 15 (Sospechas normales) o ND 20+ (Bajo escrutinio directo de los consejeros).</p>
+                </div>
+            </div>
+
+            <!-- CONTENIDO PESTAÑA: REGLAS DE DUELO -->
+            <div id="tab-duelo" class="tab-content">
+                <h3 style="color: var(--accent-gold); margin-top:0;">Duelo de Iaijutsu (Clímax del Acto III)</h3>
+                
+                <div class="duel-step">
+                    <h4>1. Evaluación (Assessment)</h4>
+                    <p>Tirada: <strong>Iaijutsu (Evaluación) / Percepción</strong> contra el ND de Armadura del rival. El ganador descubre el rango de Vacío y las debilidades del oponente.</p>
+                </div>
+
+                <div class="duel-step">
+                    <h4>2. Enfoque (Focus)</h4>
+                    <p>Tiradas enfrentadas de <strong>Iaijutsu (Enfoque) / Vacío</strong>. Cada éxito permite declarar aumentos (*Raises*) para potenciar el daño o asegurar el golpe.</p>
+                </div>
+
+                <div class="duel-step">
+                    <h4>3. El Ataque (Strike)</h4>
+                    <p>Tirada: <strong>Iaijutsu (Ataque) / Reflejos</strong> para golpear. El acero corta y decide el destino de los amantes.</p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Sistema de trackers reactivos
+        const warnings = {
+            sospecha: [
+                "Las miradas se cruzan. Nadie sospecha de los herederos aún. El secreto está a salvo bajo el velo del decoro.",
+                "Un criado del Unicornio notó un broche inusual en el campamento equivocado. Se despiertan las primeras miradas de reojo.",
+                "Soshi Kaelen ha encontrado marcas de pezuñas de caballo Unicornio cerca del retiro nocturno del heredero Escorpión. El cerco se estrecha.",
+                "Moto Hideaki exige ver la correspondencia de Jun-ko. La tensión en las tiendas es palpable; los espías susurran.",
+                "¡TRAICIÓN! Se ha descubierto la carta de amor perfumada con esencia de Ryoko Owari. Los consejeros de ambos clanes preparan las espadas. El honor exige sangre."
+            ],
+            tension: [
+                "Las piras funerarias se enfrían. Una tensa calma domina el Oasis del Loto de Fuego. Se respeta la tregua de sangre.",
+                "Varios samuráis de caballería Unicornio cabalgan demasiado cerca de los guardias del Escorpión. Intercambio de insultos.",
+                "Un intento de sabotaje en las reservas de agua del oasis despierta sospechas de guerra. Los guardias duermen con la katana desenvainada.",
+                "Gritos de guerra rompen el silencio del desierto. Los shugenjas de ambos bandos convocan a los kami del fuego. Un chispa desatará el infierno.",
+                "¡LA GUERRA DE LA ARENA ROJA EXPLOTA! La tregua del oasis se quiebra en mil pedazos. Es hora de la Batalla de Masas. ¡Nadie saldrá ileso!"
+            ]
+        };
+
+        function adjustValue(tracker, amount) {
+            const valEl = document.getElementById(tracker + '-val');
+            const warnEl = document.getElementById(tracker + '-warning');
+            let val = parseInt(valEl.innerText) + amount;
+            
+            if (val < 0) val = 0;
+            if (val > 10) val = 10;
+            
+            valEl.innerText = val;
+
+            // Cambiar textos de alerta según rango (0-2, 3-5, 6-7, 8-9, 10)
+            let index = 0;
+            if (val >= 1 && val <= 3) index = 1;
+            else if (val >= 4 && val <= 6) index = 2;
+            else if (val >= 7 && val <= 9) index = 3;
+            else if (val === 10) index = 4;
+
+            warnEl.innerText = warnings[tracker][index];
+
+            // Feedback visual de peligro en nivel 10
+            if (val === 10) {
+                valEl.style.color = '#ff0000';
+                valEl.style.textShadow = '0 0 10px #ff0000';
+            } else {
+                valEl.style.color = 'var(--accent-gold)';
+                valEl.style.textShadow = 'none';
+            }
+        }
+
+        // Sistema de Pestañas
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            
+            document.getElementById(tabId).classList.add('active');
+            event.currentTarget.classList.add('active');
+        }
+
+        // Generador Lirico de la Cumbia-Samurai
+        const quotes = {
+            amor: [
+                "\"Busco en tus ojos el dolor del amor que nunca tuve... tu rosal es mi delirio, Shunsuke-sama, pero sus espinas me desgarran el alma.\" — Shinjo Jun-ko",
+                "\"No me importa la ira del Emperador ni el veneno de mi propia familia... Mi alma está llorando y solo tu abrazo puede calmar este delirio.\" — Bayushi Shunsuke",
+                "\"¿Por qué el destino grabó el amor en nuestros pechos sabiendo que el deber nos obligaría a empuñar el acero contra el otro?\""
+            ],
+            tragedia: [
+                "\"Lejos estaba de pensar que vengar a mi padre sería mi penitencia eterna... Cuánto tiempo he de llorar en este oasis.\"",
+                "El acero muerde la carne con la misma frialdad con la que las espinas protegen la flor. El kaishakunin levanta la katana... la tragedia se ha consumado.",
+                "\"Tiene espinas el rosal... y la sangre que derramamos hoy es la única ofrenda que apaciguará a los ancestros enfurecidos.\" — Moto Hideaki"
+            ],
+            desierto: [
+                "El viento del desierto arrastra las cenizas de los daimyo caídos, mezclándolas con la arena roja. Los kami de aire lloran en el Oasis del Loto de Fuego.",
+                "La tormenta de arena comienza a aullar bajo la luna llena, ocultando las lágrimas de los amantes mientras se juran un adiós eterno.",
+                "Las rosas de arena florecen en el oasis; hermosas a la vista, pero si intentas tomarlas con fuerza, rasgarán tu mano hasta hacerte sangrar."
+            ]
+        };
+
+        function generateQuote(category) {
+            const list = quotes[category];
+            const randomQuote = list[Math.floor(Math.random() * list.length)];
+            document.getElementById('quote-display').innerText = randomQuote;
+        }
+    </script>
+</body>
+</html>
