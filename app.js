@@ -5,6 +5,7 @@
  */
 (function () {
   const DATA = window.DUNE_CAMPAIGN_DATA;
+  const ARC2 = window.DUNE_ARC2_DATA;
   const STORAGE_KEY = "dune_butlerian_80ag_state_v2";
 
   const defaultState = {
@@ -32,6 +33,18 @@
       "mission-assault": 2,
       "mission-alliances": 3
     },
+    activeArc2ChapterId: "mission-espionage",
+    arc2SelectedZoneId: {
+      "mission-espionage": "ix-z1",
+      "mission-assault": "bt-z1",
+      "mission-alliances": "rc-z1"
+    },
+    arc2Clocks: {
+      "mission-espionage": 0,
+      "mission-assault": 0,
+      "mission-alliances": 0
+    },
+    arc2CompletedChapters: {},
     house: JSON.parse(JSON.stringify(DATA.meta.defaultHouse)),
     roles: JSON.parse(JSON.stringify(DATA.defaultHouseRoles))
   };
@@ -49,6 +62,9 @@
         pools: { ...defaultState.pools, ...(parsed.pools || {}) },
         clocks: { ...defaultState.clocks, ...(parsed.clocks || {}) },
         arc2MissionOrder: { ...defaultState.arc2MissionOrder, ...(parsed.arc2MissionOrder || {}) },
+        arc2SelectedZoneId: { ...defaultState.arc2SelectedZoneId, ...(parsed.arc2SelectedZoneId || {}) },
+        arc2Clocks: { ...defaultState.arc2Clocks, ...(parsed.arc2Clocks || {}) },
+        arc2CompletedChapters: { ...(parsed.arc2CompletedChapters || {}) },
         house: {
           ...JSON.parse(JSON.stringify(defaultState.house)),
           ...(parsed.house || {}),
@@ -223,16 +239,22 @@
       badge.textContent = `${players.length} ${players.length === 1 ? "Jugador" : "Jugadores"} · ${totalAgents} Agentes`;
     }
 
+    const unlockedCount = ARC2
+      ? ARC2.chapters.filter((c) => !!state.arc2CompletedChapters[c.id]).length
+      : 0;
+
     const strip = document.getElementById("arc-strip");
     strip.innerHTML = DATA.arcs
       .map((arc) => {
         let isActive = arc.status === "active";
-        let tag = "Próximamente";
+        let tag = "Año 88";
         if (arc.id === "arc-1") {
-          tag = state.arc1Sealed ? "Cerrado ✓" : "En Curso";
+          tag = state.arc1Sealed ? "Cerrado ✓" : "Año 80";
         } else if (arc.id === "arc-2") {
-          isActive = state.arc1Sealed;
-          tag = state.arc1Sealed ? "Listo (3 Misiones)" : "3 Misiones";
+          isActive = true;
+          tag = unlockedCount === 3 ? "3/3 Activos ✓" : `81–87 · ${unlockedCount}/3`;
+        } else if (arc.id === "arc-3") {
+          tag = unlockedCount === 3 ? "Año 88 · Listo" : `Año 88 · ${unlockedCount}/3`;
         }
         return `
           <button class="arc-btn ${isActive ? "active" : "locked"}" data-arc="${arc.id}" ${arc.id === "arc-3" ? "disabled" : ""} title="${escapeHtml(fmt(arc.summary))}">
@@ -247,7 +269,7 @@
     strip.querySelectorAll(".arc-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         if (btn.dataset.arc === "arc-1") activateTab("tab-cap1");
-        if (btn.dataset.arc === "arc-2") activateTab("tab-cap2");
+        if (btn.dataset.arc === "arc-2") activateTab("tab-arco2");
       });
     });
   }
@@ -797,6 +819,7 @@
         state.arc2MissionOrder[targetId] = newOrder;
         saveState();
         renderChapter2();
+        renderArc2();
         renderRolesGrid();
         showToast("Orden de misiones del Arco II actualizado.");
       });
@@ -806,7 +829,7 @@
     const dispatchBox = document.getElementById("warroom-dispatch-board");
     const players = getPlayerRoles();
     if (players.length === 0) {
-      dispatchBox.innerHTML = `<p class="muted" style="font-size:0.86rem;">Activa al menos un Rol de Jugador en la pestaña 5 (Hoja de Casa → Los 15 Roles) para repartir agentes.</p>`;
+      dispatchBox.innerHTML = `<p class="muted" style="font-size:0.86rem;">Activa al menos un Rol de Jugador en la pestaña 6 (Hoja de Casa → Los 15 Roles) para repartir agentes.</p>`;
     } else {
       dispatchBox.innerHTML = players
         .map((role) => {
@@ -852,6 +875,7 @@
           role.agents[idx].assignedSystem = btn.dataset.wrSys;
           saveState();
           renderChapter2();
+          renderArc2();
           renderGalaxyMap();
           renderSystemDossier();
           renderSidebarRoster();
@@ -883,9 +907,12 @@
             : "Cuando los jugadores confirmen el reparto de sus agentes y el orden, sella el despliegue para concluir el Arco I."}
         </div>
       </div>
-      <button type="button" class="btn ${state.arc1Sealed ? "" : "btn-brass"}" id="btn-seal-arc1">
-        ${state.arc1Sealed ? "Reabrir Consejo de Guerra" : "Sellar Despliegue y Cerrar Arco I"}
-      </button>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;">
+        <button type="button" class="btn ${state.arc1Sealed ? "" : "btn-brass"}" id="btn-seal-arc1">
+          ${state.arc1Sealed ? "Reabrir Consejo de Guerra" : "Sellar Despliegue y Cerrar Arco I"}
+        </button>
+        ${state.arc1Sealed ? `<button type="button" class="btn btn-brass" id="btn-goto-arc2-now">Ir al Arco II →</button>` : ""}
+      </div>
     `;
 
     document.getElementById("btn-seal-arc1").addEventListener("click", () => {
@@ -896,9 +923,15 @@
       saveState();
       renderHeaderAndArcs();
       renderChapter2();
+      renderArc2();
       renderRolesGrid();
       showToast(state.arc1Sealed ? "Arco I concluido. ¡Despliegue hacia el Arco II sellado!" : "Consejo de Guerra reabierto para ajustes.");
     });
+
+    const btnGotoArc2 = document.getElementById("btn-goto-arc2-now");
+    if (btnGotoArc2) {
+      btnGotoArc2.addEventListener("click", () => activateTab("tab-arco2"));
+    }
 
     // 6. Guión por Escenas del Capítulo 2
     const scenesBox = document.getElementById("cap2-scenes");
@@ -937,6 +970,422 @@
       btn.addEventListener("click", () => {
         btn.parentElement.classList.toggle("open");
       });
+    });
+  }
+
+  /* ── RENDER ARCO II: LOS TRES FRENTES (AÑOS 81–87) ───────────────────── */
+
+  function renderArc2() {
+    if (!ARC2 || !Array.isArray(ARC2.chapters)) return;
+
+    const allAgents = getAllActiveAgents();
+    const orderedChapters = [...ARC2.chapters].sort(
+      (a, b) => (state.arc2MissionOrder[a.id] || 9) - (state.arc2MissionOrder[b.id] || 9)
+    );
+    const unlockedCount = ARC2.chapters.filter((c) => !!state.arc2CompletedChapters[c.id]).length;
+
+    // 1. Línea Temporal de 8 años (Año 80 -> Año 88)
+    const tlBox = document.getElementById("arc2-timeline");
+    if (tlBox) {
+      tlBox.innerHTML = ARC2.timeline
+        .map((node) => {
+          if (node.role === "arc1") {
+            return `
+              <div class="timeline-node ${state.arc1Sealed ? "done" : "current"}">
+                <span class="timeline-year">${escapeHtml(node.years)}</span>
+                <span class="timeline-title">${escapeHtml(node.label)}</span>
+                <span class="timeline-sub">${state.arc1Sealed ? "✓ Arco I Cerrado" : "En curso"}</span>
+              </div>
+            `;
+          }
+          if (node.role === "arc3") {
+            return `
+              <div class="timeline-node finale ${unlockedCount === 3 ? "done" : ""}">
+                <span class="timeline-year">${escapeHtml(node.years)}</span>
+                <span class="timeline-title">${escapeHtml(node.label)}</span>
+                <span class="timeline-sub">${unlockedCount === 3 ? "✓ Listo con 3/3 Activos" : `Preparación: ${unlockedCount}/3 Activos`}</span>
+              </div>
+            `;
+          }
+          const ch = orderedChapters[node.slotIndex - 1];
+          const done = ch && !!state.arc2CompletedChapters[ch.id];
+          const isSelected = ch && ch.id === state.activeArc2ChapterId;
+          return `
+            <div class="timeline-node ${done ? "done" : isSelected ? "current" : ""}" style="cursor:pointer;" data-tl-ch="${ch ? ch.id : ""}">
+              <span class="timeline-year">${escapeHtml(node.years)}</span>
+              <span class="timeline-title">${ch ? escapeHtml(ch.title) : escapeHtml(node.label)}</span>
+              <span class="timeline-sub">${done ? "✓ Activo asegurado" : ch ? escapeHtml(getSystemName(ch.systemId)) : ""}</span>
+            </div>
+          `;
+        })
+        .join("");
+
+      tlBox.querySelectorAll("[data-tl-ch]").forEach((el) => {
+        el.addEventListener("click", () => {
+          if (!el.dataset.tlCh) return;
+          state.activeArc2ChapterId = el.dataset.tlCh;
+          saveState();
+          renderArc2();
+        });
+      });
+    }
+
+    // 2. Bóveda de Activos Estratégicos para el Arco III
+    const readyBadge = document.getElementById("arc3-readiness-badge");
+    if (readyBadge) {
+      readyBadge.textContent = `${unlockedCount} / 3 Activos para Arco III`;
+    }
+
+    const vaultBox = document.getElementById("arc2-assets-vault");
+    if (vaultBox) {
+      vaultBox.innerHTML = orderedChapters
+        .map((ch) => {
+          const unlocked = !!state.arc2CompletedChapters[ch.id];
+          const a = ch.warAsset;
+          return `
+            <div class="vault-asset-card ${unlocked ? "unlocked" : ""}">
+              <div class="vault-asset-head">
+                <span class="vault-asset-cat">${escapeHtml(a.category)}</span>
+                <span class="faction-pill ${unlocked ? "pill-aliado" : "pill-neutral"}">${unlocked ? "✓ Desbloqueado" : "Pendiente"}</span>
+              </div>
+              <div class="vault-asset-name">${escapeHtml(a.name)}</div>
+              <div style="font-size:0.8rem;color:var(--sand-muted);">${escapeHtml(fmt(a.summary))}</div>
+              <div style="font-size:0.77rem;color:var(--brass-bright);border-top:1px solid rgba(255,255,255,0.06);padding-top:6px;">
+                ${escapeHtml(fmt(a.arc3Effect))}
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    // 3. Selector de Capítulos del Arco II (Orden elegido, clicables en cualquier orden)
+    const tabsBox = document.getElementById("arc2-chapter-tabs");
+    if (tabsBox) {
+      tabsBox.innerHTML = orderedChapters
+        .map((ch) => {
+          const orderNum = state.arc2MissionOrder[ch.id] || 1;
+          const active = ch.id === state.activeArc2ChapterId;
+          const done = !!state.arc2CompletedChapters[ch.id];
+          const assignedCount = allAgents.filter((e) => e.agent.assignedSystem === ch.systemId).length;
+          return `
+            <button type="button" class="arc2-ch-btn ${active ? "active" : ""}" data-arc2-ch="${ch.id}">
+              <div class="ch-top">
+                <span class="agent-tag">${orderNum}.ª Misión · ${escapeHtml(getSystemName(ch.systemId))}</span>
+                <span class="mini-loc-pill">${done ? "✓ Completado" : `${assignedCount} Ag.`}</span>
+              </div>
+              <span class="ch-name">${escapeHtml(ch.title)}</span>
+              <span style="font-size:0.76rem;color:var(--sand-muted);">${escapeHtml(ch.orderScaling[orderNum].years)}</span>
+            </button>
+          `;
+        })
+        .join("");
+
+      tabsBox.querySelectorAll("[data-arc2-ch]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.activeArc2ChapterId = btn.dataset.arc2Ch;
+          saveState();
+          renderArc2();
+        });
+      });
+    }
+
+    // 4. Detalle completo del Capítulo seleccionado
+    const ch = ARC2.chapters.find((c) => c.id === state.activeArc2ChapterId) || ARC2.chapters[0];
+    const orderNum = state.arc2MissionOrder[ch.id] || 1;
+    const scaling = ch.orderScaling[orderNum] || ch.orderScaling[1];
+    const done = !!state.arc2CompletedChapters[ch.id];
+    const clockVal = state.arc2Clocks[ch.id] || 0;
+    const assigned = allAgents.filter((e) => e.agent.assignedSystem === ch.systemId);
+    const selZoneId = state.arc2SelectedZoneId[ch.id] || ch.tacticalMap.zones[0].id;
+    const selZone = ch.tacticalMap.zones.find((z) => z.id === selZoneId) || ch.tacticalMap.zones[0];
+
+    let stageIdx = 0;
+    if (clockVal >= 1 && clockVal <= 2) stageIdx = 1;
+    else if (clockVal === 3) stageIdx = 2;
+    else if (clockVal >= 4 && clockVal <= 5) stageIdx = 3;
+    else if (clockVal >= 6) stageIdx = 4;
+
+    // SVG del Mapa Táctico del Capítulo
+    const zById = Object.fromEntries(ch.tacticalMap.zones.map((z) => [z.id, z]));
+    const linesSvg = ch.tacticalMap.links
+      .map((lk) => {
+        const a = zById[lk.from];
+        const b = zById[lk.to];
+        return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#8b6d38" stroke-width="1.6" opacity="0.78"/>`;
+      })
+      .join("");
+
+    const labelsSvg = ch.tacticalMap.links
+      .map((lk) => {
+        const w = Math.max(94, lk.label.length * 6.2 + 16);
+        return `
+          <g transform="translate(${lk.lx}, ${lk.ly})">
+            <rect x="${-w / 2}" y="-10" width="${w}" height="19" rx="3" fill="#110d0a" stroke="rgba(201,155,73,0.38)" stroke-width="0.9"/>
+            <text x="0" y="3" text-anchor="middle" fill="#d3c6af" font-size="9.5" font-family="Inter, sans-serif">${escapeHtml(lk.label)}</text>
+          </g>
+        `;
+      })
+      .join("");
+
+    const nodesSvg = ch.tacticalMap.zones
+      .map((z) => {
+        const isSel = z.id === selZone.id;
+        const stroke = z.security >= 3 ? "#c8463a" : z.security === 2 ? "#c99b49" : "#4f8ca4";
+        const bg = z.security >= 3 ? "#211210" : "#1b1611";
+        return `
+          <g class="zone-node" data-a2-zone="${z.id}">
+            ${isSel ? `<rect x="${z.x - 104}" y="${z.y - 31}" width="208" height="62" rx="7" fill="none" stroke="#e0b86b" stroke-width="2" stroke-dasharray="4 3"/>` : ""}
+            <rect x="${z.x - 98}" y="${z.y - 26}" width="196" height="52" rx="5" fill="${bg}" stroke="${stroke}" stroke-width="${isSel ? 2 : 1.4}"/>
+            <text x="${z.x}" y="${z.y - 5}" text-anchor="middle" fill="#ece2cf" font-family="Cinzel, serif" font-size="11" font-weight="700">${escapeHtml(z.shortName)}</text>
+            <text x="${z.x}" y="${z.y + 13}" text-anchor="middle" fill="#b8aa92" font-family="Inter, sans-serif" font-size="9.5">${escapeHtml(z.kind)} · Seg. ${z.security}</text>
+          </g>
+        `;
+      })
+      .join("");
+
+    const detailBox = document.getElementById("arc2-chapter-detail");
+    detailBox.innerHTML = `
+      <div class="chapter-hero">
+        <img src="${escapeHtml(ch.bannerImage)}" alt="${escapeHtml(ch.title)}">
+        <div class="chapter-hero-content">
+          <div class="kicker">${escapeHtml(ch.code)} · ${escapeHtml(scaling.years.toUpperCase())} · ${escapeHtml(ch.planetLabel.toUpperCase())}</div>
+          <h2>${escapeHtml(ch.title)} — ${escapeHtml(ch.conflictSystem)}</h2>
+          <p>${escapeHtml(fmt(ch.premise))}</p>
+        </div>
+      </div>
+
+      <!-- 3 Cajas Tácticas: Escala Temporal, Agentes Desplegados, Reloj del Capítulo -->
+      <div class="arc2-meta-grid">
+        <div class="arc2-meta-box" style="border-top:2px solid var(--brass);">
+          <h4>Escala Temporal (${orderNum}.ª Misión · ${escapeHtml(scaling.years)})</h4>
+          <div style="font-size:0.78rem;color:var(--brass-bright);font-weight:600;margin-bottom:4px;">${escapeHtml(scaling.tag)}</div>
+          <p class="muted" style="font-size:0.82rem;margin:0;">${escapeHtml(fmt(scaling.effect))}</p>
+        </div>
+
+        <div class="arc2-meta-box" style="border-top:2px solid var(--spice-blue);">
+          <h4>Agentes Desplegados en ${escapeHtml(getSystemName(ch.systemId))} (${assigned.length})</h4>
+          <div class="mission-assigned-list" style="margin-bottom:8px;">
+            ${
+              assigned.length > 0
+                ? assigned.map((e) => `<span class="assigned-agent-tag">${escapeHtml(e.agent.name)} · ${escapeHtml(e.shortRole)}</span>`).join("")
+                : `<span class="muted" style="font-size:0.8rem;font-style:italic;">Sin agentes asignados aún. Asigna desde el Cuarto de Guerra.</span>`
+            }
+          </div>
+          <button type="button" class="btn btn-sm" id="btn-a2-goto-warroom">Ajustar Reparto en Cuarto de Guerra</button>
+        </div>
+
+        <div class="arc2-meta-box" style="border-top:2px solid var(--crimson);">
+          <div class="clock-header">
+            <h4 style="margin:0;">${escapeHtml(ch.clockName)}</h4>
+            <span class="clock-score">${clockVal} / 6</span>
+          </div>
+          <div class="clock-pips">
+            ${Array.from({ length: 6 }, (_, i) => `<span class="pip ${i < clockVal ? "filled-danger" : ""}"></span>`).join("")}
+          </div>
+          <div class="pool-actions" style="justify-content:flex-start;">
+            <button type="button" class="btn btn-sm" data-a2-clock="-1">− 1</button>
+            <button type="button" class="btn btn-sm btn-crimson" data-a2-clock="1">+ 1 Presión</button>
+          </div>
+          <div class="clock-note">${escapeHtml(fmt(ch.clockStages[stageIdx]))}</div>
+        </div>
+      </div>
+
+      <!-- Objetivos del Capítulo -->
+      <h3 class="panel-heading">
+        <span>Objetivos de «${escapeHtml(ch.title)}»</span>
+        <span style="font-size:0.74rem;color:var(--ash);font-family:var(--font-sans);">Haz clic para marcar progreso</span>
+      </h3>
+      <div class="objectives-grid">
+        ${ch.objectives
+          .map((obj) => {
+            const oDone = !!state.completedObjectives[obj.id];
+            return `
+              <div class="objective-card ${oDone ? "completed" : ""} ${obj.type === "Bonus" ? "bonus" : ""}" data-a2-obj="${obj.id}">
+                <div class="obj-check">${oDone ? "✓" : ""}</div>
+                <div>
+                  <div class="obj-type">Objetivo ${escapeHtml(obj.type)}</div>
+                  <div class="obj-title">${escapeHtml(fmt(obj.title))}</div>
+                  <p class="obj-desc">${escapeHtml(fmt(obj.detail))}</p>
+                </div>
+              </div>
+            `;
+          })
+          .join("")}
+      </div>
+
+      <!-- Mapa Táctico del Conflicto del Capítulo -->
+      <h3 class="panel-heading"><span>Mapa Táctico del Conflicto — ${escapeHtml(ch.planetLabel)}</span></h3>
+      <div class="map-layout" style="margin-bottom:18px;">
+        <div class="starmap-frame">
+          <svg class="espionage-svg" viewBox="0 0 840 420" role="img" aria-label="${escapeHtml(ch.tacticalMap.title)}">
+            <text x="18" y="24" fill="#c99b49" opacity="0.75" font-family="Cinzel, serif" font-size="11" letter-spacing="2">${escapeHtml(ch.tacticalMap.title)}</text>
+            ${linesSvg}
+            ${labelsSvg}
+            ${nodesSvg}
+          </svg>
+        </div>
+
+        <div class="system-dossier">
+          <span class="dossier-badge ${selZone.security >= 3 ? "badge-critical" : "badge-hub"}">Seguridad / Defensa: Calidad ${selZone.security}</span>
+          <h3>${escapeHtml(selZone.name)}</h3>
+          <p class="sub">${escapeHtml(selZone.kind)}</p>
+          <div class="dossier-meta">
+            <div class="dossier-field">
+              <strong>Activo de Seguridad / Defensa</strong>
+              ${escapeHtml(fmt(selZone.asset))}
+            </div>
+            <div class="dossier-field">
+              <strong>Ocupantes / Presencia</strong>
+              ${escapeHtml(fmt(selZone.occupants))}
+            </div>
+          </div>
+          <div class="clue-card">
+            <div class="clue-dc">Claves Tácticas y Pruebas 2d20</div>
+            <div>${escapeHtml(fmt(selZone.clues))}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Desbloqueo del Activo Estratégico para el Arco III -->
+      <div class="arc2-complete-bar ${done ? "completed" : ""}">
+        <div>
+          <div class="agent-tag" style="color:${done ? "#95cc9f" : "var(--brass)"};">
+            ${done ? "✓ ACTIVO ESTRATÉGICO ASEGURADO PARA EL ARCO III" : "RECOMPENSA DE CAMPAÑA PARA EL ARCO III (AÑO 88)"}
+          </div>
+          <div style="font-family:var(--font-display);font-size:1.02rem;color:var(--sand);margin-top:2px;">${escapeHtml(ch.warAsset.name)} (${escapeHtml(ch.warAsset.category)})</div>
+          <div class="muted" style="font-size:0.82rem;margin-top:2px;">${escapeHtml(fmt(ch.warAsset.arc3Effect))}</div>
+        </div>
+        <button type="button" class="btn ${done ? "" : "btn-brass"}" id="btn-toggle-arc2-complete">
+          ${done ? "Marcar como Pendiente" : "Completar Capítulo y Desbloquear Activo"}
+        </button>
+      </div>
+
+      <!-- Guión por Escenas (4 Escenas) -->
+      <h3 class="panel-heading"><span>Guión por Escenas — ${escapeHtml(ch.title)}</span></h3>
+      <div class="scene-list" id="arc2-scenes-list">
+        ${ch.scenes
+          .map(
+            (sc, idx) => `
+            <article class="scene-item ${idx === 0 ? "open" : ""}">
+              <button class="scene-trigger" type="button">
+                <div class="scene-trigger-left">
+                  <span class="scene-num">${escapeHtml(sc.number)}</span>
+                  <span class="scene-title">${escapeHtml(fmt(sc.title))}</span>
+                  <span class="scene-mode">· ${escapeHtml(sc.mode)}</span>
+                </div>
+                <span class="scene-chevron" style="color:var(--brass);">▾</span>
+              </button>
+              <div class="scene-body">
+                <div class="read-aloud">${escapeHtml(fmt(sc.readAloud))}</div>
+                <p style="font-size:0.9rem;color:var(--sand-muted);margin:0 0 10px;"><strong style="color:var(--sand);">Guía del Master:</strong> ${escapeHtml(fmt(sc.gmGuidance))}</p>
+                <div class="gm-box">
+                  <h4>Pruebas 2d20 Sugeridas</h4>
+                  <ul>${sc.tests.map((t) => `<li>${escapeHtml(fmt(t))}</li>`).join("")}</ul>
+                </div>
+                <div class="gm-box" style="border-left:2px solid var(--spice-blue);">
+                  <h4>Apoyo desde Modo Arquitecto</h4>
+                  <p style="margin:0;color:var(--sand-muted);">${escapeHtml(fmt(sc.architectTip))}</p>
+                </div>
+              </div>
+            </article>
+          `
+          )
+          .join("")}
+      </div>
+
+      <!-- PNJs y Adversarios del Capítulo -->
+      <h3 class="panel-heading" style="margin-top:22px;"><span>PNJs y Adversarios — ${escapeHtml(ch.planetLabel)}</span></h3>
+      <div class="npc-grid">
+        ${ch.npcs
+          .map((n) => {
+            const dHtml = Object.entries(n.drives)
+              .map(([k, v]) => `<div class="stat-cell"><span class="k">${k}</span><span class="v">${v}</span></div>`)
+              .join("");
+            const sHtml = Object.entries(n.skills)
+              .map(([k, v]) => `<div class="stat-cell"><span class="k">${k}</span><span class="v">${v}</span></div>`)
+              .join("");
+            return `
+              <article class="npc-card faction-${n.faction}">
+                <div class="npc-header">
+                  <div>
+                    <h3>${escapeHtml(fmt(n.name))}</h3>
+                    <div class="npc-title">${escapeHtml(fmt(n.role))}</div>
+                  </div>
+                  <span class="faction-pill pill-${n.faction}">${escapeHtml(n.faction)}</span>
+                </div>
+                <div class="drive-quote">${escapeHtml(fmt(n.driveStatement))}</div>
+                <div>
+                  <div style="font-size:0.68rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--brass);margin-bottom:4px;">Impulsos</div>
+                  <div class="stat-strip">${dHtml}</div>
+                </div>
+                <div>
+                  <div style="font-size:0.68rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--spice-blue);margin-bottom:4px;">Habilidades</div>
+                  <div class="stat-strip">${sHtml}</div>
+                </div>
+                <div style="font-size:0.81rem;color:var(--sand-muted);line-height:1.5;">
+                  <strong>Enfoques:</strong> ${escapeHtml(n.focuses)}<br>
+                  <strong>Talento:</strong> ${escapeHtml(fmt(n.talent))}
+                </div>
+                <div class="secret-box ${state.hideSpoilers ? "blurred" : ""}" title="Haz clic para mostrar u ocultar secreto">
+                  <strong style="font-size:0.72rem;letter-spacing:0.1em;text-transform:uppercase;color:#f09c92;display:block;margin-bottom:3px;">Secreto del GM</strong>
+                  <span class="secret-text">${escapeHtml(fmt(n.secret))}</span>
+                </div>
+              </article>
+            `;
+          })
+          .join("")}
+      </div>
+    `;
+
+    // Listeners internos del Capítulo de Arco II
+    document.getElementById("btn-a2-goto-warroom").addEventListener("click", () => activateTab("tab-cap2"));
+
+    detailBox.querySelectorAll("[data-a2-clock]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const delta = parseInt(btn.dataset.a2Clock, 10);
+        state.arc2Clocks[ch.id] = Math.max(0, Math.min(6, (state.arc2Clocks[ch.id] || 0) + delta));
+        saveState();
+        renderArc2();
+      });
+    });
+
+    detailBox.querySelectorAll("[data-a2-obj]").forEach((card) => {
+      card.addEventListener("click", () => {
+        const id = card.dataset.a2Obj;
+        state.completedObjectives[id] = !state.completedObjectives[id];
+        saveState();
+        renderArc2();
+      });
+    });
+
+    detailBox.querySelectorAll("[data-a2-zone]").forEach((node) => {
+      node.addEventListener("click", () => {
+        state.arc2SelectedZoneId[ch.id] = node.dataset.a2Zone;
+        saveState();
+        renderArc2();
+      });
+    });
+
+    document.getElementById("btn-toggle-arc2-complete").addEventListener("click", () => {
+      state.arc2CompletedChapters[ch.id] = !state.arc2CompletedChapters[ch.id];
+      saveState();
+      renderHeaderAndArcs();
+      renderArc2();
+      renderRolesGrid();
+      showToast(
+        state.arc2CompletedChapters[ch.id]
+          ? `¡Activo «${ch.warAsset.name}» desbloqueado para el Arco III!`
+          : `Capítulo «${ch.title}» marcado como pendiente.`
+      );
+    });
+
+    detailBox.querySelectorAll(".scene-trigger").forEach((btn) => {
+      btn.addEventListener("click", () => btn.parentElement.classList.toggle("open"));
+    });
+
+    detailBox.querySelectorAll(".secret-box").forEach((box) => {
+      box.addEventListener("click", () => box.classList.toggle("blurred"));
     });
   }
 
@@ -1725,7 +2174,10 @@
       const payload = {
         exportedAt: new Date().toISOString(),
         house: state.house,
-        roles: state.roles
+        roles: state.roles,
+        arc1Sealed: state.arc1Sealed,
+        arc2MissionOrder: state.arc2MissionOrder,
+        arc2CompletedChapters: state.arc2CompletedChapters
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
@@ -1734,7 +2186,7 @@
       a.download = `${(state.house.name || "casa-dune").toLowerCase().replace(/[^a-z0-9]+/g, "-")}-80ag.json`;
       a.click();
       URL.revokeObjectURL(url);
-      showToast("Archivo JSON de la Casa descargado.");
+      showToast("Archivo JSON de la Casa y progreso descargado.");
     });
 
     document.getElementById("input-import-house").addEventListener("change", (e) => {
@@ -1746,6 +2198,9 @@
           const parsed = JSON.parse(reader.result);
           if (parsed.house) state.house = parsed.house;
           if (Array.isArray(parsed.roles) && parsed.roles.length === 15) state.roles = parsed.roles;
+          if (typeof parsed.arc1Sealed === "boolean") state.arc1Sealed = parsed.arc1Sealed;
+          if (parsed.arc2MissionOrder) state.arc2MissionOrder = { ...state.arc2MissionOrder, ...parsed.arc2MissionOrder };
+          if (parsed.arc2CompletedChapters) state.arc2CompletedChapters = parsed.arc2CompletedChapters;
           saveState();
           renderAll();
           showToast(`Casa ${state.house.name} importada correctamente.`);
@@ -1838,8 +2293,10 @@
       const typeMeta = DATA.houseCatalog.houseTypes.find((t) => t.value === state.house.houseType) || DATA.houseCatalog.houseTypes[2];
       state.pools = { momentum: 2, threat: typeMeta.threatPerPlayer * getPlayerRoles().length };
       state.clocks = { ...defaultState.clocks };
+      state.arc2Clocks = { ...defaultState.arc2Clocks };
       state.completedObjectives = {};
       state.arc1Sealed = false;
+      state.arc2CompletedChapters = {};
       state.revealHiddenZones = false;
       state.brindisActive = false;
       saveState();
@@ -1856,6 +2313,7 @@
     renderSystemDossier();
     renderChapter1();
     renderChapter2();
+    renderArc2();
     renderEspionageMap();
     renderZoneDossier();
     renderHouseSheet();

@@ -365,6 +365,7 @@ body::before {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
+  gap: 10px;
   margin-bottom: 6px;
 }
 
@@ -379,6 +380,8 @@ body::before {
   font-size: 1.05rem;
   font-weight: 700;
   color: var(--brass);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .clock-pips {
@@ -1946,6 +1949,213 @@ body::before {
 }
 
 .arc-seal-box.sealed {
+  border-color: var(--emerald-ally);
+  background: linear-gradient(135deg, rgba(93, 143, 104, 0.18), rgba(16, 13, 10, 0.96));
+}
+
+
+/* ── ARC II: 8-YEAR TIMELINE, WAR ASSETS VAULT & CHAPTER HUB ─────────────── */
+
+.timeline-strip {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+@media (max-width: 900px) {
+  .timeline-strip {
+    grid-template-columns: 1fr;
+  }
+}
+
+.timeline-node {
+  background: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  border-top: 3px solid var(--brass-dim);
+  border-radius: var(--radius-sm);
+  padding: 10px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.timeline-node.done {
+  border-top-color: var(--emerald-ally);
+  background: linear-gradient(180deg, rgba(93, 143, 104, 0.14), rgba(16, 13, 10, 0.94));
+}
+
+.timeline-node.current {
+  border-top-color: var(--brass-bright);
+  border-color: var(--border-strong);
+}
+
+.timeline-node.finale {
+  border-top-color: var(--crimson);
+}
+
+.timeline-year {
+  font-family: var(--font-display);
+  font-size: 0.74rem;
+  letter-spacing: 0.12em;
+  color: var(--brass);
+  font-weight: 700;
+}
+
+.timeline-title {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--sand);
+  line-height: 1.3;
+}
+
+.timeline-sub {
+  font-size: 0.73rem;
+  color: var(--ash);
+}
+
+.war-assets-vault {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+@media (max-width: 1060px) {
+  .war-assets-vault {
+    grid-template-columns: 1fr;
+  }
+}
+
+.vault-asset-card {
+  background: var(--bg-inset);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 13px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  opacity: 0.82;
+  transition: var(--transition);
+}
+
+.vault-asset-card.unlocked {
+  border-style: solid;
+  border-color: var(--emerald-ally);
+  background: linear-gradient(180deg, rgba(93, 143, 104, 0.15), rgba(16, 13, 10, 0.96));
+  opacity: 1;
+}
+
+.vault-asset-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.vault-asset-name {
+  font-family: var(--font-display);
+  font-size: 0.94rem;
+  color: var(--sand);
+  font-weight: 700;
+}
+
+.vault-asset-cat {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--brass);
+}
+
+.arc2-chapter-bar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+@media (max-width: 860px) {
+  .arc2-chapter-bar {
+    grid-template-columns: 1fr;
+  }
+}
+
+.arc2-ch-btn {
+  background: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  text-align: left;
+  cursor: pointer;
+  color: var(--sand-muted);
+  transition: var(--transition);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.arc2-ch-btn:hover {
+  border-color: var(--brass);
+  color: var(--sand);
+}
+
+.arc2-ch-btn.active {
+  background: linear-gradient(135deg, rgba(201, 155, 73, 0.2), rgba(16, 13, 10, 0.96));
+  border-color: var(--brass-bright);
+  color: var(--sand);
+}
+
+.arc2-ch-btn .ch-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.arc2-ch-btn .ch-name {
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  color: var(--sand);
+  font-weight: 700;
+}
+
+.arc2-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.arc2-meta-box {
+  background: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 13px 14px;
+}
+
+.arc2-meta-box h4 {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--brass);
+}
+
+.arc2-complete-bar {
+  margin: 18px 0;
+  padding: 15px 18px;
+  background: linear-gradient(135deg, rgba(201, 155, 73, 0.14), rgba(16, 13, 10, 0.96));
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.arc2-complete-bar.completed {
   border-color: var(--emerald-ally);
   background: linear-gradient(135deg, rgba(93, 143, 104, 0.18), rgba(16, 13, 10, 0.96));
 }

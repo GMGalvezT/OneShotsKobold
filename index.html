@@ -140,13 +140,14 @@
     <!-- COLUMNA DERECHA: ÁREA DE REFERENCIA POR PESTAÑAS -->
     <main class="workspace">
       <nav class="nav-tabs" role="tablist" aria-label="Secciones de la pantalla del Master">
-        <button class="nav-tab active" data-tab="tab-mapa" role="tab" aria-selected="true">1. Mapa Galáctico (80 A.G.)</button>
-        <button class="nav-tab" data-tab="tab-cap1" role="tab" aria-selected="false">2. Cap. 1: El Ataúd Vacío</button>
+        <button class="nav-tab active" data-tab="tab-mapa" role="tab" aria-selected="true">1. Mapa Galáctico (80–88)</button>
+        <button class="nav-tab" data-tab="tab-cap1" role="tab" aria-selected="false">2. Arco I · Cap. 1</button>
         <button class="nav-tab" data-tab="tab-espionaje" role="tab" aria-selected="false">3. Espionaje (Cap. 1)</button>
-        <button class="nav-tab" data-tab="tab-cap2" role="tab" aria-selected="false">4. Cap. 2: Cuarto de Guerra</button>
-        <button class="nav-tab" data-tab="tab-casa" role="tab" aria-selected="false">5. Hoja de Casa (15 Roles)</button>
-        <button class="nav-tab" data-tab="tab-npcs" role="tab" aria-selected="false">6. Dramatis Personae</button>
-        <button class="nav-tab" data-tab="tab-reglas" role="tab" aria-selected="false">7. Reglas 2d20</button>
+        <button class="nav-tab" data-tab="tab-cap2" role="tab" aria-selected="false">4. Arco I · Cuarto de Guerra</button>
+        <button class="nav-tab" data-tab="tab-arco2" role="tab" aria-selected="false">5. Arco II · Los 3 Frentes</button>
+        <button class="nav-tab" data-tab="tab-casa" role="tab" aria-selected="false">6. Hoja de Casa (15 Roles)</button>
+        <button class="nav-tab" data-tab="tab-npcs" role="tab" aria-selected="false">7. PNJs (Cap. 1)</button>
+        <button class="nav-tab" data-tab="tab-reglas" role="tab" aria-selected="false">8. Reglas 2d20</button>
       </nav>
 
       <!-- PESTAÑA 1: MAPA GALÁCTICO Y ESTADO DE LA GUERRA -->
@@ -279,7 +280,31 @@
         <div class="scene-list" id="cap2-scenes"></div>
       </section>
 
-      <!-- PESTAÑA 5: REGISTRO COMPLETO DE LA CASA (HOUSE RECORD SHEET + 15 ROLES) -->
+      <!-- PESTAÑA 5: ARCO II — LOS TRES FRENTES DEL IMPERIO (AÑOS 81–87) -->
+      <section id="tab-arco2" class="tab-pane panel">
+        <div class="section-intro">
+          <h2>Arco II: Los Tres Frentes del Imperio (Años 81–87)</h2>
+          <p>A lo largo de <strong>8 años de guerra (Año 80 → Año 88)</strong>, los jugadores pueden jugar estos <strong>3 capítulos en cualquier orden</strong> según el despliegue acordado en el Cuarto de Guerra. Cada victoria añade un <strong>Activo Estratégico (Calidad 4)</strong> vital para la preparación y la <strong>Batalla Épica Final del Arco III (Año 88)</strong>.</p>
+        </div>
+
+        <!-- Línea Temporal de los 8 Años de Guerra -->
+        <div class="timeline-strip" id="arc2-timeline"></div>
+
+        <!-- Bóveda de Activos Estratégicos para el Arco III -->
+        <h3 class="panel-heading" style="margin-top:18px;">
+          <span>Bóveda de Activos Estratégicos para el Arco III (Batalla Final · Año 88)</span>
+          <span id="arc3-readiness-badge" class="mini-loc-pill">0 / 3 Activos</span>
+        </h3>
+        <div class="war-assets-vault" id="arc2-assets-vault"></div>
+
+        <!-- Selector de Capítulos del Arco II (Orden Libre) -->
+        <div class="arc2-chapter-bar" id="arc2-chapter-tabs" role="tablist" aria-label="Capítulos del Arco II"></div>
+
+        <!-- Contenido Dinámico del Capítulo Activo de Arco II -->
+        <div id="arc2-chapter-detail"></div>
+      </section>
+
+      <!-- PESTAÑA 6: REGISTRO COMPLETO DE LA CASA (HOUSE RECORD SHEET + 15 ROLES) -->
       <section id="tab-casa" class="tab-pane panel">
         <div class="section-intro" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px;">
           <div>
@@ -547,6 +572,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="data/campaign-data.js"></script>
+  <script src="data/arc2-data.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
