@@ -12,58 +12,281 @@ window.DUNE_CAMPAIGN_DATA = {
     system: "Sistema 2d20 (Modiphius)",
     defaultHouse: {
       name: "Casa Vaelor",
-      homeworld: "Kaitain Menor / Feudo del Borde Interior",
+      houseType: "Casa Mayor",
+      regentHeir: "Lord Valerius",
       motto: "«La mente humana no se doblega ante el hierro»",
-      primaryDomain: "Inteligencia y Contraespionaje",
-      secondaryDomain: "Logística Naval Imperial",
-      enemyHouse: "Casa Drazin",
-      regentHeir: "Lord Valerius"
+      banner: {
+        primaryColor: "#7a231d",
+        secondaryColor: "#c99b49",
+        layout: "vertical",
+        crest: "astrolabe",
+        crestLabel: "Astrolabio y Lanza"
+      },
+      homeworld: {
+        name: "Kaitain Menor (Borde Interior)",
+        climate: "Templado y ventoso, mesetas de basalto y puertos orbitales",
+        habitation: "Ciudades-fortaleza orbitales y bastiones mineros",
+        crimeAndLaw: "Ley marcial estricta durante la Yihad; contrabando vigilado",
+        peopleMood: "Disciplinados y temerosos del regreso de las Máquinas Pensantes",
+        wealthUse: "Invertida en flota de transporte, cifrado y defensas planetarias"
+      },
+      domains: {
+        primary: {
+          area: "Espionaje",
+          category: "Pericia",
+          detail: "Contraespionaje, cifrado humano y cartografía de rutas seguras"
+        },
+        secondary1: {
+          area: "Militar",
+          category: "Maquinaria",
+          detail: "Fragatas rápidas y logística naval de apoyo al Emperador"
+        },
+        secondary2: {
+          area: "Político",
+          category: "Trabajadores",
+          detail: "Diplomáticos, correos de guerra y enlaces del Landsraad"
+        }
+      },
+      traits: [
+        "Espionaje (Rasgo de Dominio Primario)",
+        "Leal al Trono (Rasgo de Reputación)",
+        "Vigilantes en la Sombra"
+      ],
+      enemies: [
+        {
+          id: "enemy-1",
+          name: "Casa Drazin",
+          type: "Casa Mayor",
+          hatred: "Desprecio (Loathing)",
+          reason: "Competencia",
+          notes: "Rival directa por los contratos de logística naval del Emperador. Infiltró a Soren Kaelis para provocar la muerte del anterior Regente."
+        },
+        {
+          id: "enemy-2",
+          name: "Casa Krell",
+          type: "Casa Menor",
+          hatred: "Rival",
+          reason: "Deuda",
+          notes: "Casa Menor vasalla de Casa Drazin; provee mensajeros ciegos, sellos falsificados y puertos clandestinos cerca de Richese."
+        }
+      ]
     }
   },
 
-  defaultRoster: {
-    architect: {
-      id: "arch-1",
-      name: "Consejero Principal",
-      role: "Miembro de la Casa (Arquitecto)",
-      archetype: "Noble / Estratega",
-      drive: "Deber 8 · Poder 7",
-      status: "En la Corte / Centro de Mando",
-      notes: "Coordina activos desde la retaguardia, asigna agentes a los capítulos y autoriza recursos de la Casa."
-    },
-    agents: [
-      {
-        id: "agent-1",
-        name: "Agente Alfa",
-        role: "Sombra / Infiltrador",
-        archetype: "Espía de la Casa",
-        specialty: "Mover / Entender — Infiltración y cifrado",
-        assignedSystem: "corrino",
-        assignedZone: "zona-corte",
-        status: "Listo para despliegue"
-      },
-      {
-        id: "agent-2",
-        name: "Agente Beta",
-        role: "Enviado / Cortesano",
-        archetype: "Diplomático / Interrogador",
-        specialty: "Comunicar / Disciplina — Lectura social y alianzas",
-        assignedSystem: "corrino",
-        assignedZone: "zona-cripta",
-        status: "Listo para despliegue"
-      },
-      {
-        id: "agent-3",
-        name: "Agente Gamma",
-        role: "Hoja / Escolta Táctico",
-        archetype: "Maestro de Espadas / Veterano",
-        specialty: "Combate / Disciplina — Seguridad y contra-asalto",
-        assignedSystem: "corrino",
-        assignedZone: "zona-guardia",
-        status: "Listo para despliegue"
-      }
+  houseCatalog: {
+    houseTypes: [
+      { value: "Casa Naciente", threatPerPlayer: 0, domainsRule: "1 dominio secundario · 0 enemigos iniciales" },
+      { value: "Casa Menor", threatPerPlayer: 1, domainsRule: "1 primario + 1 secundario · 1 Casa Menor enemiga" },
+      { value: "Casa Mayor", threatPerPlayer: 2, domainsRule: "1 primario + 2 secundarios · 1 Casa Mayor + 1 Casa Menor enemigas" },
+      { value: "Gran Casa", threatPerPlayer: 3, domainsRule: "2 primarios + 3 secundarios · 1 Gran Casa o 2 Mayores enemigas" }
+    ],
+    domainAreas: [
+      "Artístico", "Espionaje", "Agrícola", "Industrial",
+      "Kanly", "Militar", "Político", "Religioso", "Ciencia"
+    ],
+    domainCategories: [
+      "Maquinaria", "Producto", "Pericia", "Trabajadores", "Conocimiento"
+    ],
+    hatredLevels: [
+      "Desagrado (Dislike — +1 Dif.)",
+      "Rival",
+      "Desprecio (Loathing)",
+      "Kanly (Vendetta Total)"
+    ],
+    enemyReasons: [
+      "Competencia", "Afrenta", "Deuda", "Rencilla Antigua",
+      "Moralidad", "Servidumbre", "Lazos Familiares", "Robo", "Celos", "Sin Motivo"
+    ],
+    crestOptions: [
+      { value: "astrolabe", label: "Astrolabio Imperial" },
+      { value: "hawk", label: "Halcón de Guerra" },
+      { value: "lance", label: "Lanza Cruzada" },
+      { value: "crown", label: "Corona de Basalto" },
+      { value: "scales", label: "Balanza del Landsraad" },
+      { value: "eye", label: "Ojo Vigilante" }
     ]
   },
+
+  // 15 Roles oficiales/ampliados de la Casa (cada Jugador asume 1 Rol como Arquitecto y dirige 3 Agentes propios)
+  defaultHouseRoles: [
+    {
+      id: "role-ruler",
+      roleName: "Regente / Gobernante (Ruler)",
+      shortRole: "Regente",
+      rights: "Máxima autoridad y voto en el Landsraad. En el Cap. 1 el anterior Regente acaba de morir en la emboscada.",
+      occupancy: "npc",
+      playerName: "",
+      characterName: "Lord Valerius (Nuevo Regente)",
+      traits: "Heredero Reciente, Presionado por Corrino",
+      agents: []
+    },
+    {
+      id: "role-consort",
+      roleName: "Consorte (Consort)",
+      shortRole: "Consorte",
+      rights: "Habla en nombre del Regente en la corte y ejerce influencia directa tras el trono.",
+      occupancy: "vacant",
+      playerName: "",
+      characterName: "",
+      traits: "",
+      agents: []
+    },
+    {
+      id: "role-heir",
+      roleName: "Heredero (Heir)",
+      shortRole: "Heredero",
+      rights: "Sucesor designado de la Casa. Blanco prioritario de asesinos e intrigas sucesorias.",
+      occupancy: "vacant",
+      playerName: "",
+      characterName: "",
+      traits: "Vacante tras la ascensión de Lord Valerius",
+      agents: []
+    },
+    {
+      id: "role-advisor",
+      roleName: "Consejero (Advisor)",
+      shortRole: "Consejero",
+      rights: "Experto en corte, estrategia o cálculo humano (Mentat incipiente) que aconseja al Regente.",
+      occupancy: "npc",
+      playerName: "",
+      characterName: "Lady Mirella Tavin",
+      traits: "Mentat Incipiente, Maestra de Cifrado",
+      agents: []
+    },
+    {
+      id: "role-physician",
+      roleName: "Médico Jefe (Chief Physician)",
+      shortRole: "Médico Jefe",
+      rights: "Dirige el cuerpo médico, protege contra venenos y bio-plagas de las máquinas y realiza autopsias.",
+      occupancy: "vacant",
+      playerName: "",
+      characterName: "",
+      traits: "",
+      agents: []
+    },
+    {
+      id: "role-councilor",
+      roleName: "Concejal / Administrador (Councilor)",
+      shortRole: "Concejal",
+      rights: "Conecta al Regente con vasallos y población; supervisa la estabilidad interna del feudo.",
+      occupancy: "vacant",
+      playerName: "",
+      characterName: "",
+      traits: "",
+      agents: []
+    },
+    {
+      id: "role-envoy",
+      roleName: "Enviado / Diplomático (Envoy)",
+      shortRole: "Enviado",
+      rights: "Gestiona la política exterior con el Emperador, Landsraad, Casas rivales y Escuelas.",
+      occupancy: "player",
+      playerName: "Jugador 1",
+      characterName: "Lady/Lord Enviado",
+      traits: "Diplomático Imperial, Lectura de Corte",
+      agents: [
+        { id: "ag-envoy-1", name: "Kaelen Vos", specialty: "Cortesano / Rumores", assignedSystem: "corrino", assignedZone: "zona-corte" },
+        { id: "ag-envoy-2", name: "Sera Nadir", specialty: "Mensajera Cifrada", assignedSystem: "corrino", assignedZone: "zona-cripta" },
+        { id: "ag-envoy-3", name: "Tarek Lin", specialty: "Observador de Protocolo", assignedSystem: "rossak", assignedZone: "zona-claustro" }
+      ]
+    },
+    {
+      id: "role-marshal",
+      roleName: "Mariscal (Marshal)",
+      shortRole: "Mariscal",
+      rights: "Hace cumplir la ley de la Casa, vigila los bajos fondos y frena el contrabando y sabotaje interno.",
+      occupancy: "vacant",
+      playerName: "",
+      characterName: "",
+      traits: "",
+      agents: []
+    },
+    {
+      id: "role-scholar",
+      roleName: "Erudito / Sabio (Scholar)",
+      shortRole: "Erudito",
+      rights: "Lidera la investigación lícita, contramedidas Holtzman y auditoría de tecnología bajo los Edictos Butlerianos.",
+      occupancy: "vacant",
+      playerName: "",
+      characterName: "",
+      traits: "",
+      agents: []
+    },
+    {
+      id: "role-spymaster",
+      roleName: "Maestro de Espías (Spymaster)",
+      shortRole: "Maestro Espías",
+      rights: "Coordina espías, informantes y contraespionaje dentro y fuera del planeta natal.",
+      occupancy: "player",
+      playerName: "Jugador 2",
+      characterName: "Maestro de Sombras",
+      traits: "Red de Informantes, Mente Fría",
+      agents: [
+        { id: "ag-spy-1", name: "Vex Arlan", specialty: "Infiltrador / Cerrajería", assignedSystem: "corrino", assignedZone: "zona-archivos" },
+        { id: "ag-spy-2", name: "Nyx Corvo", specialty: "Falsificación y Disfraz", assignedSystem: "corrino", assignedZone: "zona-corte" },
+        { id: "ag-spy-3", name: "Orin Dael", specialty: "Escucha y Vigilancia", assignedSystem: "ix", assignedZone: "zona-claustro" }
+      ]
+    },
+    {
+      id: "role-assassins",
+      roleName: "Maestro de Asesinos (Master of Assassins)",
+      shortRole: "M. Asesinos",
+      rights: "Opera ejecuciones silenciosas bajo Kanly y neutraliza amenazas letales antes de que alcancen al Regente.",
+      occupancy: "vacant",
+      playerName: "",
+      characterName: "",
+      traits: "",
+      agents: []
+    },
+    {
+      id: "role-swordmaster",
+      roleName: "Maestro de Espadas (Swordmaster)",
+      shortRole: "M. Espadas",
+      rights: "Guardaespaldas principal, instructor marcial y experto en duelos y abordaje contra cymeks.",
+      occupancy: "npc",
+      playerName: "",
+      characterName: "Comandante Garrick Solen",
+      traits: "Veterano de Ginaz, Honor Inquebrantable",
+      agents: []
+    },
+    {
+      id: "role-treasurer",
+      roleName: "Tesorero (Treasurer)",
+      shortRole: "Tesorero",
+      rights: "Controla finanzas, suministros, auditorías de corrupción y contratos bélicos de la Casa.",
+      occupancy: "vacant",
+      playerName: "",
+      characterName: "",
+      traits: "",
+      agents: []
+    },
+    {
+      id: "role-warmaster",
+      roleName: "Señor de la Guerra (Warmaster)",
+      shortRole: "Sr. Guerra",
+      rights: "General supremo de las fuerzas de la Casa; planifica ofensivas y defensa planetaria.",
+      occupancy: "player",
+      playerName: "Jugador 3",
+      characterName: "Comandante Estratega",
+      traits: "Táctica de Flota, Veterano de Asedio",
+      agents: [
+        { id: "ag-war-1", name: "Dax Korran", specialty: "Asalto y Escolta", assignedSystem: "corrino", assignedZone: "zona-guardia" },
+        { id: "ag-war-2", name: "Mira Sael", specialty: "Reconocimiento Táctico", assignedSystem: "bela-tegeuse", assignedZone: "zona-cripta" },
+        { id: "ag-war-3", name: "Bram Torg", specialty: "Zapador Anti-Máquinas", assignedSystem: "ginaz", assignedZone: "zona-guardia" }
+      ]
+    },
+    {
+      id: "role-fleet",
+      roleName: "Comandante de Flota (Fleet Commander)",
+      shortRole: "Cmdte. Flota",
+      rights: "Supervisa naves de guerra, rutas de plegamiento y seguridad de convoyes en los frentes de 80 A.G.",
+      occupancy: "vacant",
+      playerName: "",
+      characterName: "",
+      traits: "",
+      agents: []
+    }
+  ],
 
   arcs: [
     {

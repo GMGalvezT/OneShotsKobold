@@ -1,29 +1,33 @@
 /**
  * DUNE: AVENTURAS EN EL IMPERIO (80 A.G.) — LÓGICA DE PANTALLA DEL MASTER
+ * Soporta 1 Casa Mayor completa (House Record Sheet), hasta 15 Roles de la Casa,
+ * y 3 Agentes propios por cada Jugador que ocupe un Rol.
  */
 (function () {
   const DATA = window.DUNE_CAMPAIGN_DATA;
-  const STORAGE_KEY = "dune_butlerian_80ag_state_v1";
+  const STORAGE_KEY = "dune_butlerian_80ag_state_v2";
 
   const defaultState = {
     activeTab: "tab-mapa",
+    activeHouseSubtab: "house-sub-sheet",
     selectedSystemId: "corrino",
     selectedZoneId: "zona-cripta",
     npcFilter: "all",
+    roleFilter: "all",
     hideSpoilers: false,
     revealHiddenZones: false,
     brindisActive: false,
     pools: {
       momentum: 2,
-      threat: 4
+      threat: 6
     },
     clocks: {
       suspicion: 0,
       favor: 1
     },
     completedObjectives: {},
-    house: { ...DATA.meta.defaultHouse },
-    roster: JSON.parse(JSON.stringify(DATA.defaultRoster))
+    house: JSON.parse(JSON.stringify(DATA.meta.defaultHouse)),
+    roles: JSON.parse(JSON.stringify(DATA.defaultHouseRoles))
   };
 
   let state = loadState();
@@ -38,8 +42,20 @@
         ...parsed,
         pools: { ...defaultState.pools, ...(parsed.pools || {}) },
         clocks: { ...defaultState.clocks, ...(parsed.clocks || {}) },
-        house: { ...defaultState.house, ...(parsed.house || {}) },
-        roster: parsed.roster && parsed.roster.agents ? parsed.roster : JSON.parse(JSON.stringify(defaultState.roster))
+        house: {
+          ...JSON.parse(JSON.stringify(defaultState.house)),
+          ...(parsed.house || {}),
+          banner: { ...defaultState.house.banner, ...((parsed.house && parsed.house.banner) || {}) },
+          homeworld: { ...defaultState.house.homeworld, ...((parsed.house && parsed.house.homeworld) || {}) },
+          domains: {
+            primary: { ...defaultState.house.domains.primary, ...((parsed.house && parsed.house.domains && parsed.house.domains.primary) || {}) },
+            secondary1: { ...defaultState.house.domains.secondary1, ...((parsed.house && parsed.house.domains && parsed.house.domains.secondary1) || {}) },
+            secondary2: { ...defaultState.house.domains.secondary2, ...((parsed.house && parsed.house.domains && parsed.house.domains.secondary2) || {}) }
+          }
+        },
+        roles: Array.isArray(parsed.roles) && parsed.roles.length === 15
+          ? parsed.roles
+          : JSON.parse(JSON.stringify(defaultState.roles))
       };
     } catch (e) {
       return JSON.parse(JSON.stringify(defaultState));
@@ -59,7 +75,12 @@
     el.textContent = msg;
     el.classList.add("show");
     clearTimeout(showToast._t);
-    showToast._t = setTimeout(() => el.classList.remove("show"), 2400);
+    showToast._t = setTimeout(() => el.classList.remove("show"), 2600);
+  }
+
+  function getPrimaryEnemyName() {
+    const first = state.house.enemies && state.house.enemies[0];
+    return (first && first.name && first.name.trim()) ? first.name.trim() : "Casa Drazin";
   }
 
   function fmt(text) {
@@ -67,24 +88,131 @@
     return String(text)
       .replaceAll("{HOUSE}", state.house.name || "Casa Vaelor")
       .replaceAll("{HEIR}", state.house.regentHeir || "Lord Valerius")
-      .replaceAll("{ENEMY}", state.house.enemyHouse || "Casa Drazin");
+      .replaceAll("{ENEMY}", getPrimaryEnemyName());
   }
 
   function escapeHtml(str) {
-    return String(str)
+    return String(str == null ? "" : str)
       .replaceAll("&", "&amp;")
       .replaceAll("<", "&lt;")
       .replaceAll(">", "&gt;")
       .replaceAll('"', "&quot;");
   }
 
+  function getPlayerRoles() {
+    return state.roles.filter((r) => r.occupancy === "player");
+  }
+
+  function ensureThreeAgents(role) {
+    if (!Array.isArray(role.agents)) role.agents = [];
+    const defaults = [
+      { suffix: "Agente 1", spec: "Infiltración / Espionaje", zone: "zona-cripta" },
+      { suffix: "Agente 2", spec: "Corte / Diplomacia", zone: "zona-corte" },
+      { suffix: "Agente 3", spec: "Seguridad / Campo", zone: "zona-guardia" }
+    ];
+    while (role.agents.length < 3) {
+      const idx = role.agents.length;
+      role.agents.push({
+        id: `${role.id}-ag-${Date.now()}-${idx}`,
+        name: `${role.shortRole} · ${defaults[idx].suffix}`,
+        specialty: defaults[idx].spec,
+        assignedSystem: "corrino",
+        assignedZone: defaults[idx].zone
+      });
+    }
+    if (role.agents.length > 3) {
+      role.agents = role.agents.slice(0, 3);
+    }
+  }
+
+  function getAllActiveAgents() {
+    const list = [];
+    getPlayerRoles().forEach((role) => {
+      ensureThreeAgents(role);
+      role.agents.forEach((agent, idx) => {
+        list.push({
+          roleId: role.id,
+          shortRole: role.shortRole,
+          playerName: role.playerName || role.shortRole,
+          characterName: role.characterName || role.roleName,
+          agentIndex: idx,
+          agent
+        });
+      });
+    });
+    return list;
+  }
+
+  function getSystemName(id) {
+    const sys = DATA.starSystems.find((s) => s.id === id);
+    return sys ? sys.name.replace("Sistema ", "") : "Sin asignar";
+  }
+
+  function getZoneName(id) {
+    const z = DATA.espionageMap.zones.find((item) => item.id === id);
+    return z ? (z.shortName || z.name) : "Sin asignar";
+  }
+
+  /* ── ESCUDO HERÁLDICO SVG EN VIVO ────────────────────────────────────── */
+
+  function renderCrestSvg(banner, sizePx) {
+    const c1 = banner.primaryColor || "#7a231d";
+    const c2 = banner.secondaryColor || "#c99b49";
+    const uid = `clip-${sizePx}-${Math.random().toString(36).slice(2, 6)}`;
+
+    let bgPattern = `<rect x="0" y="0" width="50" height="120" fill="${c1}"/><rect x="50" y="0" width="50" height="120" fill="${c2}"/>`;
+    if (banner.layout === "horizontal") {
+      bgPattern = `<rect x="0" y="0" width="100" height="58" fill="${c1}"/><rect x="0" y="58" width="100" height="62" fill="${c2}"/>`;
+    } else if (banner.layout === "stripe") {
+      bgPattern = `<rect x="0" y="0" width="100" height="120" fill="${c1}"/><rect x="34" y="0" width="32" height="120" fill="${c2}"/>`;
+    }
+
+    const emblems = {
+      astrolabe: `<circle cx="50" cy="54" r="22" fill="none" stroke="#f4ead6" stroke-width="2.4"/><polygon points="50,24 55,49 80,54 55,59 50,84 45,59 20,54 45,49" fill="#f4ead6" fill-opacity="0.92"/>`,
+      hawk: `<path d="M50 28 L60 44 L80 40 L64 56 L70 76 L50 66 L30 76 L36 56 L20 40 L40 44 Z" fill="#f4ead6" stroke="#140f0b" stroke-width="1.5"/>`,
+      lance: `<line x1="28" y1="80" x2="72" y2="30" stroke="#f4ead6" stroke-width="4" stroke-linecap="round"/><line x1="72" y1="80" x2="28" y2="30" stroke="#f4ead6" stroke-width="4" stroke-linecap="round"/><polygon points="50,22 57,38 50,45 43,38" fill="#f4ead6"/>`,
+      crown: `<path d="M22 68 L28 38 L42 52 L50 32 L58 52 L72 38 L78 68 Z" fill="#f4ead6" stroke="#140f0b" stroke-width="1.6"/><rect x="22" y="70" width="56" height="7" rx="2" fill="#f4ead6"/>`,
+      scales: `<line x1="50" y1="26" x2="50" y2="80" stroke="#f4ead6" stroke-width="3"/><line x1="24" y1="38" x2="76" y2="38" stroke="#f4ead6" stroke-width="3"/><path d="M24 38 L17 58 L31 58 Z M76 38 L69 58 L83 58 Z" fill="none" stroke="#f4ead6" stroke-width="2"/><rect x="36" y="78" width="28" height="5" fill="#f4ead6"/>`,
+      eye: `<path d="M18 54 Q50 26 82 54 Q50 82 18 54 Z" fill="#140f0b" fill-opacity="0.55" stroke="#f4ead6" stroke-width="2.6"/><circle cx="50" cy="54" r="11" fill="#f4ead6"/><circle cx="50" cy="54" r="5" fill="#140f0b"/>`
+    };
+    const emblem = emblems[banner.crest] || emblems.astrolabe;
+
+    return `
+      <svg width="${sizePx}" height="${Math.round(sizePx * 1.15)}" viewBox="0 0 100 115" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <clipPath id="${uid}">
+            <path d="M8 8 H92 V62 C92 86 72 102 50 110 C28 102 8 86 8 62 Z"/>
+          </clipPath>
+        </defs>
+        <g clip-path="url(#${uid})">
+          ${bgPattern}
+          <rect x="0" y="0" width="100" height="115" fill="rgba(12,10,8,0.22)"/>
+          ${emblem}
+        </g>
+        <path d="M8 8 H92 V62 C92 86 72 102 50 110 C28 102 8 86 8 62 Z" fill="none" stroke="#e0b86b" stroke-width="3"/>
+      </svg>
+    `;
+  }
+
   /* ── RENDER CABECERA Y ARCOS ─────────────────────────────────────────── */
 
   function renderHeaderAndArcs() {
+    const players = getPlayerRoles();
+    const totalAgents = players.length * 3;
+
     document.getElementById("header-house-name").textContent = state.house.name;
+    document.getElementById("header-house-type").textContent =
+      `${state.house.houseType} · ${players.length} ${players.length === 1 ? "Rol PJ" : "Roles PJ"}`;
+    document.getElementById("header-crest-svg").innerHTML = renderCrestSvg(state.house.banner, 30);
+
     document.querySelectorAll(".dyn-heir").forEach((el) => {
       el.textContent = state.house.regentHeir;
     });
+
+    const badge = document.getElementById("count-players-badge");
+    if (badge) {
+      badge.textContent = `${players.length} ${players.length === 1 ? "Jugador" : "Jugadores"} · ${totalAgents} Agentes`;
+    }
 
     const strip = document.getElementById("arc-strip");
     strip.innerHTML = DATA.arcs
@@ -107,6 +235,14 @@
   function renderTrackers() {
     document.getElementById("val-momentum").textContent = state.pools.momentum;
     document.getElementById("val-threat").textContent = state.pools.threat;
+
+    const typeMeta = DATA.houseCatalog.houseTypes.find((t) => t.value === state.house.houseType) || DATA.houseCatalog.houseTypes[2];
+    const playerCount = getPlayerRoles().length;
+    const suggestedThreat = typeMeta.threatPerPlayer * playerCount;
+    const hintEl = document.getElementById("threat-formula-hint");
+    if (hintEl) {
+      hintEl.innerHTML = `${escapeHtml(state.house.houseType)}: ${typeMeta.threatPerPlayer} Amenaza × ${playerCount} PJ = <strong>${suggestedThreat} inicial</strong>`;
+    }
 
     // Reloj Sospecha (0..6)
     const susp = state.clocks.suspicion;
@@ -135,46 +271,49 @@
     document.getElementById("note-favor").textContent = fmt(DATA.trackerWarnings.favor[favIdx]);
   }
 
-  /* ── RENDER SIDEBAR ROSTER ───────────────────────────────────────────── */
-
-  function getSystemName(id) {
-    const sys = DATA.starSystems.find((s) => s.id === id);
-    return sys ? sys.name.replace("Sistema ", "") : "Sin asignar";
-  }
-
-  function getZoneName(id) {
-    const z = DATA.espionageMap.zones.find((item) => item.id === id);
-    return z ? (z.shortName || z.name) : "Sin asignar";
-  }
+  /* ── RENDER SIDEBAR ROSTER (MULTI-JUGADOR) ───────────────────────────── */
 
   function renderSidebarRoster() {
     const box = document.getElementById("sidebar-roster");
-    const arch = state.roster.architect;
-    const rows = [
-      `
-        <div class="mini-agent-row" style="border-left:2px solid var(--brass);">
-          <div>
-            <div class="mini-agent-name">${escapeHtml(arch.name)}</div>
-            <div class="mini-agent-sub">Arquitecto · ${escapeHtml(arch.archetype)}</div>
-          </div>
-          <span class="mini-loc-pill">Mando</span>
-        </div>
-      `
-    ];
+    const players = getPlayerRoles();
+    const heading = document.getElementById("sidebar-squad-heading");
+    if (heading) {
+      heading.textContent = `Roles PJ (${players.length}) · ${players.length * 3} Agentes`;
+    }
 
-    state.roster.agents.forEach((ag, idx) => {
-      rows.push(`
-        <div class="mini-agent-row" style="border-left:2px solid var(--spice-blue);">
-          <div>
-            <div class="mini-agent-name">${escapeHtml(ag.name)}</div>
-            <div class="mini-agent-sub">Agente ${idx + 1} · ${escapeHtml(ag.role)}</div>
-          </div>
-          <span class="mini-loc-pill" title="Sistema asignado">${escapeHtml(getSystemName(ag.assignedSystem))}</span>
-        </div>
-      `);
-    });
+    if (players.length === 0) {
+      box.innerHTML = `<p class="muted" style="font-size:0.82rem;margin:0;">Aún no hay Roles asignados a Jugadores. Ve a <strong>Hoja de Casa → Los 15 Roles</strong> para activar jugadores.</p>`;
+      return;
+    }
 
-    box.innerHTML = rows.join("");
+    box.innerHTML = players
+      .map((role) => {
+        ensureThreeAgents(role);
+        return `
+          <div class="sidebar-player-group">
+            <div class="sidebar-player-head">
+              <div>
+                <div class="mini-agent-name">${escapeHtml(role.shortRole)}</div>
+                <div class="mini-agent-sub">${escapeHtml(role.playerName || "Jugador")} · ${escapeHtml(role.characterName || "Arquitecto")}</div>
+              </div>
+              <span class="mini-loc-pill">3 Ag.</span>
+            </div>
+            <div class="sidebar-agent-chips">
+              ${role.agents
+                .map(
+                  (ag) => `
+                  <div class="sidebar-agent-line">
+                    <span>${escapeHtml(ag.name)}</span>
+                    <span style="color:var(--spice-blue);font-weight:600;">${escapeHtml(getSystemName(ag.assignedSystem))}</span>
+                  </div>
+                `
+                )
+                .join("")}
+            </div>
+          </div>
+        `;
+      })
+      .join("");
   }
 
   /* ── RENDER MAPA GALÁCTICO SVG ───────────────────────────────────────── */
@@ -184,8 +323,8 @@
 
     const svg = document.getElementById("galaxy-svg");
     const sysById = Object.fromEntries(DATA.starSystems.map((s) => [s.id, s]));
+    const allAgents = getAllActiveAgents();
 
-    // Fondo de astrolabio imperial y estrellas sutiles
     const stars = [
       [80, 62], [140, 210], [310, 74], [520, 66], [820, 88], [790, 230],
       [620, 470], [290, 480], [95, 440], [360, 145], [565, 195], [640, 270],
@@ -207,7 +346,6 @@
       <text x="26" y="34" fill="#c99b49" opacity="0.75" font-family="Cinzel, serif" font-size="11" letter-spacing="3">CARTOGRAFÍA IMPERIAL · SECTOR CORRINO · 80 A.G.</text>
     `;
 
-    // Rutas espaciales
     const routesMarkup = DATA.starRoutes
       .map((r) => {
         const a = sysById[r.from];
@@ -244,7 +382,6 @@
       })
       .join("");
 
-    // Nodos de sistemas
     const nodesMarkup = DATA.starSystems
       .map((sys) => {
         const isSelected = sys.id === state.selectedSystemId;
@@ -261,17 +398,25 @@
           ring = "#82bdd4";
         }
 
-        const stationed = state.roster.agents.filter((ag) => ag.assignedSystem === sys.id);
-        const agentPills = stationed
-          .map(
-            (ag, i) => `
-              <g transform="translate(${sys.x}, ${sys.y + sys.radius + 48 + i * 20})">
-                <rect x="-52" y="-12" width="104" height="17" rx="3" fill="#0d222c" stroke="#4f8ca4" stroke-width="1"/>
-                <text x="0" y="0" text-anchor="middle" fill="#a8ddf2" font-size="9.5" font-family="Inter, sans-serif" font-weight="600">${escapeHtml(ag.name.slice(0, 15))}</text>
-              </g>
-            `
-          )
-          .join("");
+        const stationed = allAgents.filter((entry) => entry.agent.assignedSystem === sys.id);
+        let agentBadgeMarkup = "";
+        if (stationed.length === 1) {
+          agentBadgeMarkup = `
+            <g transform="translate(${sys.x}, ${sys.y + sys.radius + 48})">
+              <rect x="-64" y="-12" width="128" height="18" rx="3" fill="#0d222c" stroke="#4f8ca4" stroke-width="1"/>
+              <text x="0" y="0" text-anchor="middle" fill="#a8ddf2" font-size="9.5" font-family="Inter, sans-serif" font-weight="600">${escapeHtml(stationed[0].agent.name.slice(0, 18))}</text>
+            </g>
+          `;
+        } else if (stationed.length > 1) {
+          const uniqueRoles = [...new Set(stationed.map((e) => e.shortRole))];
+          const label = `${stationed.length} Agentes (${uniqueRoles.length} ${uniqueRoles.length === 1 ? "Rol" : "Roles"})`;
+          agentBadgeMarkup = `
+            <g transform="translate(${sys.x}, ${sys.y + sys.radius + 48})">
+              <rect x="-74" y="-12" width="148" height="18" rx="3" fill="#0d222c" stroke="#4f8ca4" stroke-width="1"/>
+              <text x="0" y="0" text-anchor="middle" fill="#a8ddf2" font-size="9.5" font-family="Inter, sans-serif" font-weight="600">${escapeHtml(label)}</text>
+            </g>
+          `;
+        }
 
         return `
           <g class="system-node" data-system-id="${sys.id}">
@@ -285,7 +430,7 @@
             <circle cx="${sys.x}" cy="${sys.y}" r="${sys.id === "corrino" ? 7 : 4.5}" fill="${fill}"/>
             <text x="${sys.x}" y="${sys.y + sys.radius + 19}" text-anchor="middle" fill="#ece2cf" font-family="Cinzel, serif" font-size="${sys.id === "corrino" ? 13 : 11.5}" font-weight="700" letter-spacing="1">${escapeHtml(sys.name.toUpperCase())}</text>
             <text x="${sys.x}" y="${sys.y + sys.radius + 32}" text-anchor="middle" fill="#b8aa92" font-family="Inter, sans-serif" font-size="9.5">${escapeHtml(sys.role.split(" ")[0] === "Centro" ? "Trono Imperial" : sys.threatLevel.split("—")[0].trim())}</text>
-            ${agentPills}
+            ${agentBadgeMarkup}
           </g>
         `;
       })
@@ -302,7 +447,6 @@
       });
     });
 
-    // Facciones
     const facGrid = document.getElementById("factions-grid");
     facGrid.innerHTML = DATA.galaxyState.factions
       .map(
@@ -320,17 +464,32 @@
   function renderSystemDossier() {
     const sys = DATA.starSystems.find((s) => s.id === state.selectedSystemId) || DATA.starSystems[0];
     const box = document.getElementById("system-dossier");
+    const players = getPlayerRoles();
 
-    const agentAssignControls = state.roster.agents
-      .map((ag, idx) => {
-        const here = ag.assignedSystem === sys.id;
-        return `
-          <button class="btn btn-sm ${here ? "btn-brass" : ""}" data-deploy-agent="${idx}" data-target-system="${sys.id}">
-            ${here ? "✓ " : ""}${escapeHtml(ag.name)}
-          </button>
-        `;
-      })
-      .join("");
+    const deployMarkup = players.length
+      ? players
+          .map((role) => {
+            ensureThreeAgents(role);
+            return `
+              <div class="deploy-group-block">
+                <div class="deploy-group-title">${escapeHtml(role.shortRole)} (${escapeHtml(role.playerName || "Jugador")})</div>
+                <div style="display:flex;flex-wrap:wrap;gap:5px;">
+                  ${role.agents
+                    .map((ag, idx) => {
+                      const here = ag.assignedSystem === sys.id;
+                      return `
+                        <button class="btn btn-sm ${here ? "btn-brass" : ""}" data-deploy-role="${role.id}" data-deploy-idx="${idx}" data-target-system="${sys.id}">
+                          ${here ? "✓ " : ""}${escapeHtml(ag.name)}
+                        </button>
+                      `;
+                    })
+                    .join("")}
+                </div>
+              </div>
+            `;
+          })
+          .join("")
+      : `<p class="muted" style="font-size:0.82rem;margin:0;">Activa al menos un Rol de Jugador en la pestaña 4 para desplegar agentes.</p>`;
 
     box.innerHTML = `
       <span class="dossier-badge badge-${sys.threatCode}">${escapeHtml(sys.threatLevel)}</span>
@@ -367,22 +526,22 @@
         <strong style="display:block;font-size:0.74rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--spice-blue);margin-bottom:8px;">
           Posicionar Agentes en ${escapeHtml(sys.name)}
         </strong>
-        <div style="display:flex;flex-wrap:wrap;gap:6px;">
-          ${agentAssignControls}
-        </div>
+        ${deployMarkup}
       </div>
     `;
 
-    box.querySelectorAll("[data-deploy-agent]").forEach((btn) => {
+    box.querySelectorAll("[data-deploy-role]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const idx = parseInt(btn.dataset.deployAgent, 10);
-        state.roster.agents[idx].assignedSystem = btn.dataset.targetSystem;
+        const role = state.roles.find((r) => r.id === btn.dataset.deployRole);
+        const idx = parseInt(btn.dataset.deployIdx, 10);
+        if (!role || !role.agents[idx]) return;
+        role.agents[idx].assignedSystem = btn.dataset.targetSystem;
         saveState();
         renderGalaxyMap();
         renderSystemDossier();
         renderSidebarRoster();
-        renderRosterEditor();
-        showToast(`${state.roster.agents[idx].name} posicionado en ${sys.name}.`);
+        renderRolesGrid();
+        showToast(`${role.agents[idx].name} (${role.shortRole}) posicionado en ${sys.name}.`);
       });
     });
   }
@@ -481,6 +640,7 @@
 
     const svg = document.getElementById("espionage-svg");
     const zoneById = Object.fromEntries(DATA.espionageMap.zones.map((z) => [z.id, z]));
+    const allAgents = getAllActiveAgents();
 
     const isZoneVisible = (z) => {
       if (!z.hidden) return true;
@@ -488,7 +648,6 @@
       return state.revealHiddenZones;
     };
 
-    // Vínculos (líneas primero, etiquetas después para que ninguna línea cruce un texto)
     const visibleLinks = DATA.espionageMap.links.filter((lk) => {
       const a = zoneById[lk.from];
       const b = zoneById[lk.to];
@@ -525,7 +684,6 @@
       })
       .join("");
 
-    // Nodos de Zonas
     const zonesMarkup = DATA.espionageMap.zones
       .map((z) => {
         if (!isZoneVisible(z)) return "";
@@ -540,14 +698,21 @@
           bg = "#201210";
         }
 
-        const agentsHere = state.roster.agents.filter((ag) => ag.assignedZone === z.id);
-        const agentBadge =
-          agentsHere.length > 0
-            ? `<g transform="translate(${z.x}, ${z.y - 38})">
-                 <rect x="-72" y="-12" width="144" height="18" rx="3" fill="#0d222c" stroke="#4f8ca4" stroke-width="1"/>
-                 <text x="0" y="0" text-anchor="middle" fill="#a8ddf2" font-size="9.5" font-family="Inter, sans-serif" font-weight="600">${escapeHtml(agentsHere.map((a) => a.name).join(" · "))}</text>
-               </g>`
-            : "";
+        const agentsHere = allAgents.filter((e) => e.agent.assignedZone === z.id);
+        let agentBadge = "";
+        if (agentsHere.length > 0) {
+          const text =
+            agentsHere.length <= 2
+              ? agentsHere.map((e) => e.agent.name).join(" · ")
+              : `${agentsHere.length} Agentes en zona`;
+          const bw = Math.min(186, Math.max(118, text.length * 6.2 + 18));
+          agentBadge = `
+            <g transform="translate(${z.x}, ${z.y - 38})">
+              <rect x="${-bw / 2}" y="-12" width="${bw}" height="18" rx="3" fill="#0d222c" stroke="#4f8ca4" stroke-width="1"/>
+              <text x="0" y="0" text-anchor="middle" fill="#a8ddf2" font-size="9.5" font-family="Inter, sans-serif" font-weight="600">${escapeHtml(text.slice(0, 28))}</text>
+            </g>
+          `;
+        }
 
         return `
           <g class="zone-node" data-zone-id="${z.id}">
@@ -581,17 +746,32 @@
   function renderZoneDossier() {
     const z = DATA.espionageMap.zones.find((item) => item.id === state.selectedZoneId) || DATA.espionageMap.zones[0];
     const box = document.getElementById("zone-dossier");
+    const players = getPlayerRoles();
 
-    const agentControls = state.roster.agents
-      .map((ag, idx) => {
-        const here = ag.assignedZone === z.id;
-        return `
-          <button class="btn btn-sm ${here ? "btn-brass" : ""}" data-move-agent="${idx}" data-target-zone="${z.id}">
-            ${here ? "✓ " : ""}${escapeHtml(ag.name)}
-          </button>
-        `;
-      })
-      .join("");
+    const agentControls = players.length
+      ? players
+          .map((role) => {
+            ensureThreeAgents(role);
+            return `
+              <div class="deploy-group-block">
+                <div class="deploy-group-title">${escapeHtml(role.shortRole)} (${escapeHtml(role.playerName || "Jugador")})</div>
+                <div style="display:flex;flex-wrap:wrap;gap:5px;">
+                  ${role.agents
+                    .map((ag, idx) => {
+                      const here = ag.assignedZone === z.id;
+                      return `
+                        <button class="btn btn-sm ${here ? "btn-brass" : ""}" data-move-role="${role.id}" data-move-idx="${idx}" data-target-zone="${z.id}">
+                          ${here ? "✓ " : ""}${escapeHtml(ag.name)}
+                        </button>
+                      `;
+                    })
+                    .join("")}
+                </div>
+              </div>
+            `;
+          })
+          .join("")
+      : `<p class="muted" style="font-size:0.82rem;margin:0;">Activa al menos un Rol de Jugador en la pestaña 4 para mover agentes.</p>`;
 
     box.innerHTML = `
       <span class="dossier-badge ${z.securityQuality >= 3 ? "badge-critical" : "badge-hub"}">Seguridad: Calidad ${z.securityQuality}</span>
@@ -633,134 +813,366 @@
         <strong style="display:block;font-size:0.74rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--brass);margin-bottom:8px;">
           Mover Agentes a esta Zona
         </strong>
-        <div style="display:flex;flex-wrap:wrap;gap:6px;">
-          ${agentControls}
-        </div>
+        ${agentControls}
       </div>
     `;
 
-    box.querySelectorAll("[data-move-agent]").forEach((btn) => {
+    box.querySelectorAll("[data-move-role]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const idx = parseInt(btn.dataset.moveAgent, 10);
-        state.roster.agents[idx].assignedZone = btn.dataset.targetZone;
+        const role = state.roles.find((r) => r.id === btn.dataset.moveRole);
+        const idx = parseInt(btn.dataset.moveIdx, 10);
+        if (!role || !role.agents[idx]) return;
+        role.agents[idx].assignedZone = btn.dataset.targetZone;
         saveState();
         renderEspionageMap();
         renderZoneDossier();
-        showToast(`${state.roster.agents[idx].name} infiltrado en ${z.name}.`);
+        renderRolesGrid();
+        showToast(`${role.agents[idx].name} infiltrado en ${z.shortName || z.name}.`);
       });
     });
   }
 
-  /* ── RENDER CASA, ARQUITECTO Y 3 AGENTES ─────────────────────────────── */
+  /* ── RENDER HOJA COMPLETA DE LA CASA (TAB 4 - SUB A) ─────────────────── */
 
-  function renderHouseForm() {
-    document.getElementById("input-house-name").value = state.house.name;
-    document.getElementById("input-house-heir").value = state.house.regentHeir;
-    document.getElementById("input-house-enemy").value = state.house.enemyHouse;
-    document.getElementById("input-house-world").value = state.house.homeworld;
-    document.getElementById("input-house-motto").value = state.house.motto;
-    document.getElementById("input-house-domains").value = `${state.house.primaryDomain} / ${state.house.secondaryDomain}`;
-  }
+  function renderHouseSheet() {
+    const h = state.house;
+    const cat = DATA.houseCatalog;
 
-  function renderRosterEditor() {
-    const box = document.getElementById("roster-editor");
-    const arch = state.roster.architect;
+    // Selectores del catálogo
+    const typeSel = document.getElementById("input-house-type");
+    typeSel.innerHTML = cat.houseTypes
+      .map((t) => `<option value="${escapeHtml(t.value)}" ${t.value === h.houseType ? "selected" : ""}>${escapeHtml(t.value)}</option>`)
+      .join("");
 
-    const systemOptions = (selected) =>
-      DATA.starSystems
-        .map((s) => `<option value="${s.id}" ${s.id === selected ? "selected" : ""}>${escapeHtml(s.name)}</option>`)
-        .join("");
+    const crestSel = document.getElementById("input-banner-crest");
+    crestSel.innerHTML = cat.crestOptions
+      .map((c) => `<option value="${escapeHtml(c.value)}" ${c.value === h.banner.crest ? "selected" : ""}>${escapeHtml(c.label)}</option>`)
+      .join("");
 
-    const agentsHtml = state.roster.agents
-      .map(
-        (ag, i) => `
-        <div class="agent-card field-agent">
-          <div class="agent-card-head">
-            <span class="agent-tag">Agente de Campo #${i + 1}</span>
-            <span class="mini-loc-pill">Cap. 1: ${escapeHtml(getZoneName(ag.assignedZone))}</span>
+    // Valores de identidad y heráldica
+    document.getElementById("input-house-name").value = h.name || "";
+    document.getElementById("input-house-heir").value = h.regentHeir || "";
+    document.getElementById("input-house-motto").value = h.motto || "";
+    document.getElementById("input-banner-c1").value = h.banner.primaryColor || "#7a231d";
+    document.getElementById("input-banner-c2").value = h.banner.secondaryColor || "#c99b49";
+    document.getElementById("input-banner-layout").value = h.banner.layout || "vertical";
+    document.getElementById("input-banner-label").value = h.banner.crestLabel || "";
+
+    document.getElementById("house-crest-preview").innerHTML = renderCrestSvg(h.banner, 72);
+
+    const typeMeta = cat.houseTypes.find((t) => t.value === h.houseType) || cat.houseTypes[2];
+    document.getElementById("house-type-rule").innerHTML =
+      `<strong>Regla ${escapeHtml(typeMeta.value)}:</strong> ${escapeHtml(typeMeta.domainsRule)} · Amenaza inicial: <strong>${typeMeta.threatPerPlayer} por jugador</strong>.`;
+
+    // Mundo Natal
+    document.getElementById("input-hw-name").value = h.homeworld.name || "";
+    document.getElementById("input-hw-climate").value = h.homeworld.climate || "";
+    document.getElementById("input-hw-hab").value = h.homeworld.habitation || "";
+    document.getElementById("input-hw-crime").value = h.homeworld.crimeAndLaw || "";
+    document.getElementById("input-hw-mood").value = h.homeworld.peopleMood || "";
+    document.getElementById("input-hw-wealth").value = h.homeworld.wealthUse || "";
+
+    // Dominios (1 Primario + 2 Secundarios)
+    const domainSpecs = [
+      { key: "primary", label: "Dominio Primario (Monopolio)", cls: "primary" },
+      { key: "secondary1", label: "Dominio Secundario #1", cls: "secondary" },
+      { key: "secondary2", label: "Dominio Secundario #2", cls: "secondary" }
+    ];
+
+    const domBox = document.getElementById("domains-editor");
+    domBox.innerHTML = domainSpecs
+      .map((spec) => {
+        const d = h.domains[spec.key];
+        return `
+          <div class="domain-box ${spec.cls}">
+            <div class="agent-tag" style="margin-bottom:8px;">${spec.label}</div>
+            <div class="form-grid" style="gap:8px;">
+              <div class="two-input-row">
+                <div class="field-group">
+                  <label>Área</label>
+                  <select data-dom-key="${spec.key}" data-dom-field="area">
+                    ${cat.domainAreas.map((a) => `<option value="${a}" ${a === d.area ? "selected" : ""}>${a}</option>`).join("")}
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label>Tipo</label>
+                  <select data-dom-key="${spec.key}" data-dom-field="category">
+                    ${cat.domainCategories.map((c) => `<option value="${c}" ${c === d.category ? "selected" : ""}>${c}</option>`).join("")}
+                  </select>
+                </div>
+              </div>
+              <div class="field-group">
+                <label>Detalle / Producción</label>
+                <input type="text" data-dom-key="${spec.key}" data-dom-field="detail" value="${escapeHtml(d.detail)}">
+              </div>
+            </div>
           </div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        `;
+      })
+      .join("");
+
+    domBox.querySelectorAll("[data-dom-key]").forEach((el) => {
+      el.addEventListener("change", () => {
+        state.house.domains[el.dataset.domKey][el.dataset.domField] = el.value;
+        saveState();
+      });
+    });
+
+    // Rasgos de la Casa
+    const traitsBox = document.getElementById("house-traits-list");
+    traitsBox.innerHTML = (h.traits || [])
+      .map(
+        (tr, i) => `
+        <span class="trait-chip">
+          <span>${escapeHtml(tr)}</span>
+          <button type="button" data-remove-trait="${i}" title="Eliminar rasgo">×</button>
+        </span>
+      `
+      )
+      .join("");
+
+    traitsBox.querySelectorAll("[data-remove-trait]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const i = parseInt(btn.dataset.removeTrait, 10);
+        state.house.traits.splice(i, 1);
+        saveState();
+        renderHouseSheet();
+      });
+    });
+
+    // Enemigos de la Casa
+    const enemiesBox = document.getElementById("house-enemies-list");
+    enemiesBox.innerHTML = (h.enemies || [])
+      .map(
+        (en, idx) => `
+        <div class="enemy-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="agent-tag" style="color:#f09c92;">Enemigo #${idx + 1}${idx === 0 ? " (Casa Rival Principal)" : ""}</span>
+            ${idx > 0 ? `<button type="button" class="btn btn-sm btn-crimson" data-del-enemy="${idx}" style="padding:2px 8px;font-size:0.72rem;">Eliminar</button>` : ""}
+          </div>
+          <div class="two-input-row">
             <div class="field-group">
               <label>Nombre</label>
-              <input type="text" data-agent-field="name" data-idx="${i}" value="${escapeHtml(ag.name)}">
+              <input type="text" data-en-idx="${idx}" data-en-field="name" value="${escapeHtml(en.name)}">
             </div>
             <div class="field-group">
-              <label>Rol / Especialidad</label>
-              <input type="text" data-agent-field="role" data-idx="${i}" value="${escapeHtml(ag.role)}">
+              <label>Tipo</label>
+              <select data-en-idx="${idx}" data-en-field="type">
+                ${["Casa Menor", "Casa Mayor", "Gran Casa", "Facción Imperial"].map((t) => `<option value="${t}" ${t === en.type ? "selected" : ""}>${t}</option>`).join("")}
+              </select>
             </div>
           </div>
-          <div class="field-group" style="margin-top:8px;">
-            <label>Sistema Asignado en el Mapa Galáctico</label>
-            <select data-agent-field="assignedSystem" data-idx="${i}">
-              ${systemOptions(ag.assignedSystem)}
-            </select>
+          <div class="two-input-row">
+            <div class="field-group">
+              <label>Nivel de Odio (Hatred)</label>
+              <select data-en-idx="${idx}" data-en-field="hatred">
+                ${cat.hatredLevels.map((hl) => `<option value="${hl}" ${hl === en.hatred ? "selected" : ""}>${hl}</option>`).join("")}
+              </select>
+            </div>
+            <div class="field-group">
+              <label>Motivo (Reason)</label>
+              <select data-en-idx="${idx}" data-en-field="reason">
+                ${cat.enemyReasons.map((rs) => `<option value="${rs}" ${rs === en.reason ? "selected" : ""}>${rs}</option>`).join("")}
+              </select>
+            </div>
+          </div>
+          <div class="field-group">
+            <label>Notas / Tramas</label>
+            <textarea rows="2" data-en-idx="${idx}" data-en-field="notes">${escapeHtml(en.notes)}</textarea>
           </div>
         </div>
       `
       )
       .join("");
 
-    box.innerHTML = `
-      <div class="agent-card architect-card">
-        <div class="agent-card-head">
-          <span class="agent-tag">Miembro de la Casa — Modo Arquitecto</span>
-          <span class="mini-loc-pill">Mando Estratégico</span>
-        </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-          <div class="field-group">
-            <label>Nombre del Arquitecto</label>
-            <input type="text" id="input-arch-name" value="${escapeHtml(arch.name)}">
-          </div>
-          <div class="field-group">
-            <label>Arquetipo</label>
-            <input type="text" id="input-arch-type" value="${escapeHtml(arch.archetype)}">
-          </div>
-        </div>
-      </div>
-      ${agentsHtml}
-    `;
-
-    document.getElementById("input-arch-name").addEventListener("input", (e) => {
-      state.roster.architect.name = e.target.value;
-      saveState();
-      renderSidebarRoster();
-    });
-    document.getElementById("input-arch-type").addEventListener("input", (e) => {
-      state.roster.architect.archetype = e.target.value;
-      saveState();
-      renderSidebarRoster();
-    });
-
-    box.querySelectorAll("[data-agent-field]").forEach((el) => {
+    enemiesBox.querySelectorAll("[data-en-idx]").forEach((el) => {
       el.addEventListener("change", () => {
-        const idx = parseInt(el.dataset.idx, 10);
-        const field = el.dataset.agentField;
-        state.roster.agents[idx][field] = el.value;
+        const idx = parseInt(el.dataset.enIdx, 10);
+        state.house.enemies[idx][el.dataset.enField] = el.value;
+        saveState();
+        if (idx === 0 && el.dataset.enField === "name") {
+          renderChapter1();
+          renderNpcs();
+          renderGalaxyMap();
+          renderZoneDossier();
+        }
+      });
+    });
+
+    enemiesBox.querySelectorAll("[data-del-enemy]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = parseInt(btn.dataset.delEnemy, 10);
+        state.house.enemies.splice(idx, 1);
+        saveState();
+        renderHouseSheet();
+      });
+    });
+  }
+
+  /* ── RENDER LOS 15 ROLES DE LA CASA (TAB 4 - SUB B) ──────────────────── */
+
+  function renderRolesGrid() {
+    const grid = document.getElementById("roles-grid");
+    const systemOptions = (sel) =>
+      DATA.starSystems.map((s) => `<option value="${s.id}" ${s.id === sel ? "selected" : ""}>${escapeHtml(s.name.replace("Sistema ", ""))}</option>`).join("");
+    const zoneOptions = (sel) =>
+      DATA.espionageMap.zones.map((z) => `<option value="${z.id}" ${z.id === sel ? "selected" : ""}>${escapeHtml(z.shortName || z.name)}</option>`).join("");
+
+    const filtered = state.roles.filter((r) => {
+      if (state.roleFilter === "all") return true;
+      return r.occupancy === state.roleFilter;
+    });
+
+    grid.innerHTML = filtered
+      .map((role) => {
+        const isPlayer = role.occupancy === "player";
+        if (isPlayer) ensureThreeAgents(role);
+
+        const agentsSection = isPlayer
+          ? `
+            <div class="role-agents-box">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="agent-tag" style="color:var(--spice-blue);">Escuadra de 3 Agentes de ${escapeHtml(role.playerName || role.shortRole)}</span>
+              </div>
+              ${role.agents
+                .map(
+                  (ag, idx) => `
+                  <div class="role-agent-row">
+                    <div class="role-agent-top">
+                      <input type="text" placeholder="Nombre Agente ${idx + 1}" data-role-id="${role.id}" data-ag-idx="${idx}" data-ag-field="name" value="${escapeHtml(ag.name)}">
+                      <input type="text" placeholder="Especialidad" data-role-id="${role.id}" data-ag-idx="${idx}" data-ag-field="specialty" value="${escapeHtml(ag.specialty || "")}">
+                    </div>
+                    <div class="role-agent-bottom">
+                      <select title="Sistema Galáctico" data-role-id="${role.id}" data-ag-idx="${idx}" data-ag-field="assignedSystem">${systemOptions(ag.assignedSystem)}</select>
+                      <select title="Zona Espionaje Cap. 1" data-role-id="${role.id}" data-ag-idx="${idx}" data-ag-field="assignedZone">${zoneOptions(ag.assignedZone)}</select>
+                    </div>
+                  </div>
+                `
+                )
+                .join("")}
+            </div>
+          `
+          : "";
+
+        return `
+          <article class="role-card occ-${role.occupancy}">
+            <div class="role-card-head">
+              <div>
+                <h4>${escapeHtml(role.roleName)}</h4>
+              </div>
+              <select data-role-occ="${role.id}" style="background:var(--bg-obsidian);border:1px solid var(--border-strong);color:var(--sand);border-radius:3px;padding:4px 7px;font-size:0.78rem;">
+                <option value="vacant" ${role.occupancy === "vacant" ? "selected" : ""}>Vacante</option>
+                <option value="npc" ${role.occupancy === "npc" ? "selected" : ""}>PNJ de la Casa</option>
+                <option value="player" ${role.occupancy === "player" ? "selected" : ""}>Jugador (+3 Agentes)</option>
+              </select>
+            </div>
+            <p class="role-rights">${escapeHtml(role.rights)}</p>
+
+            ${
+              role.occupancy !== "vacant"
+                ? `
+                <div class="two-input-row">
+                  ${
+                    isPlayer
+                      ? `<div class="field-group">
+                           <label>Jugador</label>
+                           <input type="text" data-role-field="playerName" data-role-id="${role.id}" value="${escapeHtml(role.playerName || "")}" placeholder="Nombre del jugador">
+                         </div>`
+                      : `<div class="field-group">
+                           <label>Tipo</label>
+                           <input type="text" value="PNJ de la Casa" disabled style="opacity:0.65;">
+                         </div>`
+                  }
+                  <div class="field-group">
+                    <label>Personaje</label>
+                    <input type="text" data-role-field="characterName" data-role-id="${role.id}" value="${escapeHtml(role.characterName || "")}" placeholder="Nombre del personaje">
+                  </div>
+                </div>
+                <div class="field-group">
+                  <label>Rasgos / Notas del Rol</label>
+                  <input type="text" data-role-field="traits" data-role-id="${role.id}" value="${escapeHtml(role.traits || "")}" placeholder="Ej. Mentat, Diplomático, Estratega...">
+                </div>
+              `
+                : ""
+            }
+
+            ${agentsSection}
+          </article>
+        `;
+      })
+      .join("");
+
+    // Eventos de los 15 Roles
+    grid.querySelectorAll("[data-role-occ]").forEach((sel) => {
+      sel.addEventListener("change", () => {
+        const role = state.roles.find((r) => r.id === sel.dataset.roleOcc);
+        if (!role) return;
+        role.occupancy = sel.value;
+        if (role.occupancy === "player") {
+          if (!role.playerName) {
+            role.playerName = `Jugador ${getPlayerRoles().length}`;
+          }
+          ensureThreeAgents(role);
+          showToast(`${role.shortRole} asignado a Jugador con 3 Agentes listos.`);
+        }
+        saveState();
+        renderHeaderAndArcs();
+        renderTrackers();
+        renderSidebarRoster();
+        renderRolesGrid();
+        renderGalaxyMap();
+        renderSystemDossier();
+        renderEspionageMap();
+        renderZoneDossier();
+      });
+    });
+
+    grid.querySelectorAll("[data-role-field]").forEach((inp) => {
+      inp.addEventListener("change", () => {
+        const role = state.roles.find((r) => r.id === inp.dataset.roleId);
+        if (!role) return;
+        role[inp.dataset.roleField] = inp.value;
+        saveState();
+        renderSidebarRoster();
+        renderSystemDossier();
+        renderZoneDossier();
+      });
+    });
+
+    grid.querySelectorAll("[data-ag-idx]").forEach((el) => {
+      el.addEventListener("change", () => {
+        const role = state.roles.find((r) => r.id === el.dataset.roleId);
+        const idx = parseInt(el.dataset.agIdx, 10);
+        if (!role || !role.agents[idx]) return;
+        role.agents[idx][el.dataset.agField] = el.value;
         saveState();
         renderSidebarRoster();
         renderGalaxyMap();
         renderSystemDossier();
         renderEspionageMap();
+        renderZoneDossier();
       });
     });
 
     // Roadmap de capítulos del Arco I
     const roadmap = document.getElementById("chapters-roadmap");
-    roadmap.innerHTML = DATA.arcs[0].chapters
-      .map(
-        (ch) => `
-        <div class="chapter-tile ${ch.status}">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <span class="agent-tag">${escapeHtml(ch.code)}</span>
-            <span class="mini-loc-pill">${escapeHtml(getSystemName(ch.systemId))}</span>
+    if (roadmap) {
+      roadmap.innerHTML = DATA.arcs[0].chapters
+        .map(
+          (ch) => `
+          <div class="chapter-tile ${ch.status}">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span class="agent-tag">${escapeHtml(ch.code)}</span>
+              <span class="mini-loc-pill">${escapeHtml(getSystemName(ch.systemId))}</span>
+            </div>
+            <strong style="font-family:var(--font-display);font-size:0.96rem;color:var(--sand);">${escapeHtml(ch.title)}</strong>
+            <div style="font-size:0.76rem;color:var(--brass);">${escapeHtml(ch.conflictType)} · ${escapeHtml(ch.recommendedOrder)}</div>
+            <p class="muted" style="font-size:0.82rem;margin:2px 0 0;">${escapeHtml(fmt(ch.summary))}</p>
           </div>
-          <strong style="font-family:var(--font-display);font-size:0.96rem;color:var(--sand);">${escapeHtml(ch.title)}</strong>
-          <div style="font-size:0.76rem;color:var(--brass);">${escapeHtml(ch.conflictType)} · ${escapeHtml(ch.recommendedOrder)}</div>
-          <p class="muted" style="font-size:0.82rem;margin:2px 0 0;">${escapeHtml(fmt(ch.summary))}</p>
-        </div>
-      `
-      )
-      .join("");
+        `
+        )
+        .join("");
+    }
   }
 
   /* ── RENDER DRAMATIS PERSONAE (PNJS) ─────────────────────────────────── */
@@ -858,22 +1270,159 @@
     });
   }
 
+  function activateHouseSubtab(subId) {
+    state.activeHouseSubtab = subId;
+    saveState();
+    document.querySelectorAll(".subtab-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.subtab === subId);
+    });
+    document.querySelectorAll(".subtab-pane").forEach((p) => {
+      p.classList.toggle("active", p.id === subId);
+    });
+  }
+
+  function syncBannerPreviewLive() {
+    state.house.banner.primaryColor = document.getElementById("input-banner-c1").value;
+    state.house.banner.secondaryColor = document.getElementById("input-banner-c2").value;
+    state.house.banner.layout = document.getElementById("input-banner-layout").value;
+    state.house.banner.crest = document.getElementById("input-banner-crest").value;
+    state.house.banner.crestLabel = document.getElementById("input-banner-label").value;
+    document.getElementById("house-crest-preview").innerHTML = renderCrestSvg(state.house.banner, 72);
+    document.getElementById("header-crest-svg").innerHTML = renderCrestSvg(state.house.banner, 30);
+    saveState();
+  }
+
   function bindEvents() {
-    // Tabs
     document.querySelectorAll(".nav-tab").forEach((btn) => {
       btn.addEventListener("click", () => activateTab(btn.dataset.tab));
     });
 
-    document.getElementById("btn-jump-house").addEventListener("click", () => activateTab("tab-casa"));
-    document.getElementById("btn-edit-squad").addEventListener("click", () => activateTab("tab-casa"));
+    document.querySelectorAll(".subtab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => activateHouseSubtab(btn.dataset.subtab));
+    });
+
+    document.getElementById("btn-jump-house").addEventListener("click", () => {
+      activateTab("tab-casa");
+      activateHouseSubtab("house-sub-sheet");
+    });
+    document.getElementById("btn-edit-squad").addEventListener("click", () => {
+      activateTab("tab-casa");
+      activateHouseSubtab("house-sub-roles");
+    });
     document.getElementById("btn-open-espionage").addEventListener("click", () => activateTab("tab-espionaje"));
+
+    // Heráldica en vivo
+    ["input-banner-c1", "input-banner-c2", "input-banner-layout", "input-banner-crest", "input-banner-label"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", syncBannerPreviewLive);
+      document.getElementById(id).addEventListener("change", syncBannerPreviewLive);
+    });
+
+    document.getElementById("input-house-type").addEventListener("change", (e) => {
+      state.house.houseType = e.target.value;
+      saveState();
+      renderHeaderAndArcs();
+      renderTrackers();
+      renderHouseSheet();
+    });
+
+    // Añadir Rasgo
+    document.getElementById("btn-add-trait").addEventListener("click", () => {
+      const inp = document.getElementById("input-new-trait");
+      const val = inp.value.trim();
+      if (!val) return;
+      state.house.traits.push(val);
+      inp.value = "";
+      saveState();
+      renderHouseSheet();
+      showToast(`Rasgo «${val}» añadido a la Casa.`);
+    });
+
+    // Añadir Enemigo
+    document.getElementById("btn-add-enemy").addEventListener("click", () => {
+      state.house.enemies.push({
+        id: `enemy-${Date.now()}`,
+        name: "Nueva Casa Rival",
+        type: "Casa Menor",
+        hatred: "Rival",
+        reason: "Competencia",
+        notes: ""
+      });
+      saveState();
+      renderHouseSheet();
+      showToast("Nuevo enemigo añadido a la Hoja de la Casa.");
+    });
+
+    // Guardar Hoja completa de la Casa
+    document.getElementById("btn-save-house").addEventListener("click", () => {
+      state.house.name = document.getElementById("input-house-name").value.trim() || "Casa Vaelor";
+      state.house.houseType = document.getElementById("input-house-type").value;
+      state.house.regentHeir = document.getElementById("input-house-heir").value.trim() || "Lord Valerius";
+      state.house.motto = document.getElementById("input-house-motto").value.trim();
+      state.house.homeworld.name = document.getElementById("input-hw-name").value.trim();
+      state.house.homeworld.climate = document.getElementById("input-hw-climate").value.trim();
+      state.house.homeworld.habitation = document.getElementById("input-hw-hab").value.trim();
+      state.house.homeworld.crimeAndLaw = document.getElementById("input-hw-crime").value.trim();
+      state.house.homeworld.peopleMood = document.getElementById("input-hw-mood").value.trim();
+      state.house.homeworld.wealthUse = document.getElementById("input-hw-wealth").value.trim();
+      syncBannerPreviewLive();
+      saveState();
+      renderAll();
+      showToast(`Hoja de ${state.house.name} guardada y sincronizada.`);
+    });
+
+    // Exportar / Importar JSON
+    document.getElementById("btn-export-house").addEventListener("click", () => {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        house: state.house,
+        roles: state.roles
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${(state.house.name || "casa-dune").toLowerCase().replace(/[^a-z0-9]+/g, "-")}-80ag.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Archivo JSON de la Casa descargado.");
+    });
+
+    document.getElementById("input-import-house").addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (parsed.house) state.house = parsed.house;
+          if (Array.isArray(parsed.roles) && parsed.roles.length === 15) state.roles = parsed.roles;
+          saveState();
+          renderAll();
+          showToast(`Casa ${state.house.name} importada correctamente.`);
+        } catch (err) {
+          showToast("Error: archivo JSON no válido.");
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    });
+
+    // Filtros Roles (15)
+    document.querySelectorAll("[data-role-filter]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.roleFilter = btn.dataset.roleFilter;
+        document.querySelectorAll("[data-role-filter]").forEach((b) => b.classList.remove("btn-brass"));
+        btn.classList.add("btn-brass");
+        renderRolesGrid();
+      });
+    });
 
     // Pools 2d20
     document.querySelectorAll("[data-pool]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const key = btn.dataset.pool;
         const delta = parseInt(btn.dataset.delta, 10);
-        const max = key === "momentum" ? 6 : 20;
+        const max = key === "momentum" ? 6 : 30;
         state.pools[key] = Math.max(0, Math.min(max, state.pools[key] + delta));
         saveState();
         renderTrackers();
@@ -917,21 +1466,6 @@
       showToast(state.brindisActive ? "Evento activado: El Brindis del Réquiem (3 Turnos)." : "Evento Brindis desactivado.");
     });
 
-    // Guardar Casa
-    document.getElementById("btn-save-house").addEventListener("click", () => {
-      state.house.name = document.getElementById("input-house-name").value.trim() || "Casa Vaelor";
-      state.house.regentHeir = document.getElementById("input-house-heir").value.trim() || "Lord Valerius";
-      state.house.enemyHouse = document.getElementById("input-house-enemy").value.trim() || "Casa Drazin";
-      state.house.homeworld = document.getElementById("input-house-world").value.trim();
-      state.house.motto = document.getElementById("input-house-motto").value.trim();
-      const domains = document.getElementById("input-house-domains").value.split("/");
-      state.house.primaryDomain = (domains[0] || "").trim();
-      state.house.secondaryDomain = (domains[1] || "").trim();
-      saveState();
-      renderAll();
-      showToast(`Datos de ${state.house.name} actualizados en toda la campaña.`);
-    });
-
     // Filtros PNJs
     document.querySelectorAll("[data-filter]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -950,14 +1484,15 @@
 
     // Reiniciar Contadores
     document.getElementById("btn-reset-session").addEventListener("click", () => {
-      state.pools = { ...defaultState.pools };
+      const typeMeta = DATA.houseCatalog.houseTypes.find((t) => t.value === state.house.houseType) || DATA.houseCatalog.houseTypes[2];
+      state.pools = { momentum: 2, threat: typeMeta.threatPerPlayer * getPlayerRoles().length };
       state.clocks = { ...defaultState.clocks };
       state.completedObjectives = {};
       state.revealHiddenZones = false;
       state.brindisActive = false;
       saveState();
       renderAll();
-      showToast("Contadores de sesión reiniciados.");
+      showToast("Contadores de sesión reiniciados según tipo de Casa y jugadores.");
     });
   }
 
@@ -970,10 +1505,11 @@
     renderChapter1();
     renderEspionageMap();
     renderZoneDossier();
-    renderHouseForm();
-    renderRosterEditor();
+    renderHouseSheet();
+    renderRolesGrid();
     renderNpcs();
     activateTab(state.activeTab);
+    activateHouseSubtab(state.activeHouseSubtab);
   }
 
   bindEvents();

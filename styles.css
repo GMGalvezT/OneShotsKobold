@@ -1350,3 +1350,358 @@ body::before {
   opacity: 1;
   transform: translateY(0);
 }
+
+
+/* ── HOUSE RECORD SHEET & 15 ROLES (MULTI-PLAYER) ────────────────────────── */
+
+.mini-crest-wrap {
+  width: 34px;
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.subtab-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.subtab-btn {
+  background: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  color: var(--sand-muted);
+  border-radius: var(--radius-sm);
+  padding: 8px 14px;
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.subtab-btn:hover {
+  border-color: var(--brass);
+  color: var(--sand);
+}
+
+.subtab-btn.active {
+  background: rgba(201, 155, 73, 0.18);
+  border-color: var(--brass-bright);
+  color: var(--brass-bright);
+  font-weight: 600;
+}
+
+.subtab-pane {
+  display: none;
+}
+
+.subtab-pane.active {
+  display: block;
+  animation: fadeIn 0.2s ease;
+}
+
+.house-sheet-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 920px) {
+  .house-sheet-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.sheet-card {
+  background: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 16px;
+}
+
+.sheet-card.full-span {
+  grid-column: 1 / -1;
+}
+
+.heraldry-header {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+
+@media (max-width: 560px) {
+  .heraldry-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.crest-stage {
+  width: 96px;
+  height: 112px;
+  background: radial-gradient(circle at 50% 40%, rgba(201, 155, 73, 0.14), rgba(0, 0, 0, 0.45));
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 8px;
+}
+
+.two-input-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  align-items: end;
+}
+
+.three-input-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  align-items: end;
+}
+
+.color-input {
+  height: 36px;
+  padding: 2px 4px !important;
+  cursor: pointer;
+}
+
+.rule-pill-note {
+  margin-top: 10px;
+  padding: 7px 10px;
+  background: rgba(201, 155, 73, 0.08);
+  border-left: 2px solid var(--brass);
+  font-size: 0.79rem;
+  color: var(--sand-muted);
+}
+
+.domains-three-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
+}
+
+.domain-box {
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+}
+
+.domain-box.primary {
+  border-top: 3px solid var(--brass);
+}
+
+.domain-box.secondary {
+  border-top: 3px solid var(--spice-blue);
+}
+
+.traits-chips-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.trait-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(201, 155, 73, 0.14);
+  border: 1px solid var(--border-strong);
+  color: var(--sand);
+  padding: 5px 10px;
+  border-radius: 3px;
+  font-size: 0.83rem;
+}
+
+.trait-chip button {
+  background: transparent;
+  border: none;
+  color: var(--brass-bright);
+  cursor: pointer;
+  font-size: 0.9rem;
+  padding: 0 2px;
+  line-height: 1;
+}
+
+.enemies-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 12px;
+}
+
+.enemy-card {
+  background: rgba(158, 53, 43, 0.07);
+  border: 1px solid var(--crimson-border);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  display: grid;
+  gap: 8px;
+}
+
+/* 15 Roles Grid */
+.roles-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  background: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+}
+
+.roles-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  gap: 14px;
+}
+
+.role-card {
+  background: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.role-card.occ-player {
+  border-top: 3px solid var(--brass);
+  background: linear-gradient(180deg, rgba(201, 155, 73, 0.07) 0%, var(--bg-inset) 100%);
+}
+
+.role-card.occ-npc {
+  border-top: 3px solid var(--emerald-ally);
+}
+
+.role-card.occ-vacant {
+  border-top: 3px solid rgba(255, 255, 255, 0.14);
+  opacity: 0.85;
+}
+
+.role-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.role-card-head h4 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 0.96rem;
+  color: var(--sand);
+  letter-spacing: 0.04em;
+}
+
+.role-rights {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--sand-muted);
+  line-height: 1.45;
+}
+
+.role-agents-box {
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 10px;
+  display: grid;
+  gap: 8px;
+}
+
+.role-agent-row {
+  background: rgba(79, 140, 164, 0.08);
+  border: 1px solid rgba(79, 140, 164, 0.3);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  display: grid;
+  gap: 6px;
+}
+
+.role-agent-top {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.role-agent-bottom {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.role-agent-row input,
+.role-agent-row select {
+  width: 100%;
+  background: var(--bg-obsidian);
+  border: 1px solid var(--border-subtle);
+  border-radius: 3px;
+  color: var(--sand);
+  padding: 5px 7px;
+  font-size: 0.8rem;
+}
+
+/* Sidebar compact player squad grouping */
+.sidebar-player-group {
+  background: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--brass);
+  border-radius: var(--radius-sm);
+  padding: 9px 10px;
+}
+
+.sidebar-player-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.sidebar-agent-chips {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sidebar-agent-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.76rem;
+  color: var(--sand-muted);
+  padding-top: 3px;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.deploy-group-block {
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.deploy-group-block:last-child {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.deploy-group-title {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--brass);
+  margin-bottom: 5px;
+}

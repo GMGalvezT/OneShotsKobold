@@ -27,14 +27,19 @@
         <div>
           <div class="era-kicker" id="campaign-era">80 A.G. · ERA DE LA YIHAD BUTLERIANA · DUNE 2D20</div>
           <h1 id="campaign-title">CENIZAS DEL CORREDOR IMPERIAL</h1>
-          <p class="header-subtitle" id="campaign-subtitle">Pantalla del Director de Juego — Campaña de 3 Arcos · Modo Arquitecto + 3 Agentes</p>
+          <p class="header-subtitle" id="campaign-subtitle">Pantalla del Director de Juego — Campaña de 3 Arcos · 1 Casa · Roles Arquitecto + 3 Agentes por Jugador</p>
         </div>
       </div>
 
       <div class="header-right">
-        <button class="house-crest-chip" id="btn-jump-house" title="Editar ficha de la Casa de los jugadores">
-          <span class="chip-label">Casa Mayor de los PJs</span>
-          <span class="chip-name" id="header-house-name">Casa Vaelor</span>
+        <button class="house-crest-chip" id="btn-jump-house" title="Abrir Hoja de Registro de la Casa">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span id="header-crest-svg" class="mini-crest-wrap" aria-hidden="true"></span>
+            <div>
+              <span class="chip-label" id="header-house-type">Casa Mayor · 1 Casa Compartida</span>
+              <span class="chip-name" id="header-house-name">Casa Vaelor</span>
+            </div>
+          </div>
         </button>
         <button class="btn btn-sm" id="btn-reset-session" title="Restaurar marcadores de sesión">Reiniciar Contadores</button>
       </div>
@@ -69,13 +74,14 @@
 
           <div class="pool-box threat">
             <div class="pool-label">Amenaza</div>
-            <div class="pool-value" id="val-threat">4</div>
+            <div class="pool-value" id="val-threat">6</div>
             <div class="pool-actions">
               <button class="btn btn-sm btn-crimson" data-pool="threat" data-delta="-1">−</button>
               <button class="btn btn-sm btn-crimson" data-pool="threat" data-delta="1">+</button>
             </div>
           </div>
         </div>
+        <div id="threat-formula-hint" class="muted" style="font-size:0.74rem;text-align:center;margin:-4px 0 10px;"></div>
 
         <!-- Reloj 1: Sospecha del Espía -->
         <div class="clock-box">
@@ -106,11 +112,11 @@
         </div>
       </section>
 
-      <!-- Estado de Despliegue: Arquitecto + 3 Agentes -->
+      <!-- Estado de Despliegue: Jugadores (Roles) + 3 Agentes cada uno -->
       <section class="panel">
         <h2 class="panel-heading">
-          <span>Despliegue de Escuadra</span>
-          <button class="btn btn-sm" id="btn-edit-squad" style="padding:2px 8px;font-size:0.7rem;">Editar</button>
+          <span id="sidebar-squad-heading">Roles y Agentes</span>
+          <button class="btn btn-sm" id="btn-edit-squad" style="padding:2px 8px;font-size:0.7rem;">Gestionar</button>
         </h2>
         <div class="mini-roster-list" id="sidebar-roster"></div>
       </section>
@@ -136,7 +142,7 @@
         <button class="nav-tab active" data-tab="tab-mapa" role="tab" aria-selected="true">1. Mapa Galáctico (80 A.G.)</button>
         <button class="nav-tab" data-tab="tab-cap1" role="tab" aria-selected="false">2. Cap. 1: El Ataúd Vacío</button>
         <button class="nav-tab" data-tab="tab-espionaje" role="tab" aria-selected="false">3. Conflicto de Espionaje</button>
-        <button class="nav-tab" data-tab="tab-casa" role="tab" aria-selected="false">4. Casa y 3 Agentes</button>
+        <button class="nav-tab" data-tab="tab-casa" role="tab" aria-selected="false">4. Hoja de Casa (15 Roles)</button>
         <button class="nav-tab" data-tab="tab-npcs" role="tab" aria-selected="false">5. Dramatis Personae</button>
         <button class="nav-tab" data-tab="tab-reglas" role="tab" aria-selected="false">6. Reglas 2d20</button>
       </nav>
@@ -155,7 +161,7 @@
               <span class="legend-item"><span class="legend-dot" style="background:#e0b86b;"></span> Sistema Corrino (Trono Imperial)</span>
               <span class="legend-item"><span class="legend-dot" style="background:#d65548;"></span> Frente Crítico / Emboscada</span>
               <span class="legend-item"><span class="legend-dot" style="background:#d98b44;"></span> Frente en Disputa</span>
-              <span class="legend-item"><span class="legend-dot" style="background:#4f8ca4;"></span> Ruta Logística / Agente Desplegado</span>
+              <span class="legend-item"><span class="legend-dot" style="background:#4f8ca4;"></span> Ruta Logística / Agentes Desplegados</span>
             </div>
           </div>
 
@@ -184,7 +190,7 @@
         <div class="objectives-grid" id="cap1-objectives"></div>
 
         <h3 class="panel-heading">
-          <span>Guión por Escenas (Arquitecto + Agentes)</span>
+          <span>Guión por Escenas (Roles Arquitecto + Agentes)</span>
           <button class="btn btn-sm btn-brass" id="btn-open-espionage">Ir al Tablero de Espionaje →</button>
         </h3>
         <div class="scene-list" id="cap1-scenes"></div>
@@ -207,7 +213,7 @@
             <button class="btn btn-sm" id="btn-toggle-hidden">Revelar Zonas y Vínculos Ocultos</button>
             <button class="btn btn-sm btn-brass" id="btn-trigger-brindis">Activar Evento: Brindis del Réquiem</button>
           </div>
-          <span class="muted" style="font-size:0.8rem;">Haz clic en cualquier Zona para ver su Seguridad, Ocupantes, Pistas y mover Agentes.</span>
+          <span class="muted" style="font-size:0.8rem;">Haz clic en cualquier Zona para ver su Seguridad, Ocupantes, Pistas y mover a los Agentes de los Jugadores.</span>
         </div>
 
         <div class="map-layout">
@@ -224,66 +230,184 @@
         </div>
       </section>
 
-      <!-- PESTAÑA 4: FICHA DE CASA, ARQUITECTO Y 3 AGENTES -->
+      <!-- PESTAÑA 4: REGISTRO COMPLETO DE LA CASA (HOUSE RECORD SHEET + 15 ROLES) -->
       <section id="tab-casa" class="tab-pane panel">
-        <div class="section-intro">
-          <h2>La Casa Mayor de los Jugadores y su Escuadra</h2>
-          <p>Personaliza aquí la Casa que armen tus jugadores al comenzar. El nombre de la Casa, el heredero y la Casa enemiga se actualizan automáticamente en toda la pantalla del Master.</p>
+        <div class="section-intro" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px;">
+          <div>
+            <h2>Hoja de Registro de la Casa Noble (Dune 2d20)</h2>
+            <p>Toda la mesa comparte <strong>1 sola Casa Mayor</strong>. Cada jugador asume <strong>1 de los 15 Roles de la Casa</strong> (Modo Arquitecto) y dirige su propia célula de <strong>3 Agentes de campo</strong>.</p>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <button class="btn btn-sm" id="btn-export-house" title="Descargar copia JSON de la Casa y los 15 Roles">Exportar JSON</button>
+            <label class="btn btn-sm" style="display:inline-flex;align-items:center;cursor:pointer;" title="Cargar copia JSON guardada">
+              Importar JSON
+              <input type="file" id="input-import-house" accept="application/json" style="display:none;">
+            </label>
+          </div>
         </div>
 
-        <div class="two-col-grid">
-          <div style="display:flex;flex-direction:column;gap:16px;">
-            <div class="panel" style="background:var(--bg-inset);">
-              <h3 class="panel-heading"><span>Identidad de la Casa Mayor</span></h3>
-              <div class="form-grid" id="house-form">
-                <div class="field-group">
-                  <label for="input-house-name">Nombre de la Casa Mayor</label>
-                  <input type="text" id="input-house-name">
+        <!-- Sub-navegación del Registro de Casa -->
+        <div class="subtab-bar" role="tablist" aria-label="Secciones de la Hoja de Casa">
+          <button class="subtab-btn active" data-subtab="house-sub-sheet">A. Ficha de la Casa (Dominios, Heráldica y Enemigos)</button>
+          <button class="subtab-btn" data-subtab="house-sub-roles">B. Los 15 Roles y Agentes (<span id="count-players-badge">3 Jugadores · 9 Agentes</span>)</button>
+          <button class="subtab-btn" data-subtab="house-sub-roadmap">C. Hoja de Ruta del Arco I</button>
+        </div>
+
+        <!-- SUBPESTAÑA A: HOUSE RECORD SHEET COMPLETA -->
+        <div id="house-sub-sheet" class="subtab-pane active">
+          <div class="house-sheet-grid">
+
+            <!-- Identidad y Heráldica -->
+            <div class="sheet-card">
+              <h3 class="panel-heading"><span>1. Identidad y Estandarte (Banners &amp; Arms)</span></h3>
+              <div class="heraldry-header">
+                <div class="crest-stage" id="house-crest-preview"></div>
+                <div class="form-grid" style="flex:1;">
+                  <div class="field-group">
+                    <label for="input-house-name">Nombre de la Casa</label>
+                    <input type="text" id="input-house-name">
+                  </div>
+                  <div class="two-input-row">
+                    <div class="field-group">
+                      <label for="input-house-type">Tipo de Casa</label>
+                      <select id="input-house-type"></select>
+                    </div>
+                    <div class="field-group">
+                      <label for="input-house-heir">Nuevo Regente / Heredero</label>
+                      <input type="text" id="input-house-heir">
+                    </div>
+                  </div>
                 </div>
+              </div>
+              <div id="house-type-rule" class="rule-pill-note"></div>
+
+              <div class="form-grid" style="margin-top:12px;">
                 <div class="field-group">
-                  <label for="input-house-heir">Nombre del Nuevo Heredero / Regente</label>
-                  <input type="text" id="input-house-heir">
-                </div>
-                <div class="field-group">
-                  <label for="input-house-enemy">Casa Enemiga Rival</label>
-                  <input type="text" id="input-house-enemy">
-                </div>
-                <div class="field-group">
-                  <label for="input-house-world">Planeta Natal / Feudo</label>
-                  <input type="text" id="input-house-world">
-                </div>
-                <div class="field-group">
-                  <label for="input-house-motto">Lema y Blasón</label>
+                  <label for="input-house-motto">Lema de la Casa (Motto)</label>
                   <input type="text" id="input-house-motto">
                 </div>
-                <div class="field-group">
-                  <label for="input-house-domains">Dominios (Primario y Secundario)</label>
-                  <input type="text" id="input-house-domains">
+                <div class="three-input-row">
+                  <div class="field-group">
+                    <label for="input-banner-c1">Color Primario</label>
+                    <input type="color" id="input-banner-c1" class="color-input">
+                  </div>
+                  <div class="field-group">
+                    <label for="input-banner-c2">Color Secundario</label>
+                    <input type="color" id="input-banner-c2" class="color-input">
+                  </div>
+                  <div class="field-group">
+                    <label for="input-banner-layout">División</label>
+                    <select id="input-banner-layout">
+                      <option value="vertical">Vertical</option>
+                      <option value="horizontal">Horizontal</option>
+                      <option value="stripe">Franja</option>
+                    </select>
+                  </div>
                 </div>
-                <button class="btn btn-brass" id="btn-save-house">Aplicar y Guardar Cambios</button>
+                <div class="two-input-row">
+                  <div class="field-group">
+                    <label for="input-banner-crest">Símbolo / Blasón</label>
+                    <select id="input-banner-crest"></select>
+                  </div>
+                  <div class="field-group">
+                    <label for="input-banner-label">Descripción del Blasón</label>
+                    <input type="text" id="input-banner-label">
+                  </div>
+                </div>
               </div>
             </div>
 
-            <div class="panel" style="background:var(--bg-inset);">
-              <h3 class="panel-heading"><span>Guía de Juego: Arquitecto + 3 Agentes</span></h3>
-              <ul class="hook-list" style="margin-top:0;padding-left:16px;">
-                <li><strong>1 Miembro de la Casa (Arquitecto):</strong> Permanece en la Corte o centro de mando. Autoriza recursos, crea coartadas y decide a qué sistema del mapa enviar a cada agente.</li>
-                <li><strong>3 Agentes de Campo:</strong> Operan en primera línea dentro de las Zonas de Espionaje y los frentes de guerra.</li>
-                <li><strong>Capítulos en Orden Libre:</strong> Tras el Capítulo 1, posicionar a los 3 Agentes en el Mapa Galáctico define qué frente y qué capítulo del Arco I se juega primero.</li>
-              </ul>
+            <!-- Planeta Natal (Homeworld) -->
+            <div class="sheet-card">
+              <h3 class="panel-heading"><span>2. Mundo Natal (Homeworld)</span></h3>
+              <div class="form-grid">
+                <div class="field-group">
+                  <label for="input-hw-name">Nombre del Planeta / Feudo</label>
+                  <input type="text" id="input-hw-name">
+                </div>
+                <div class="field-group">
+                  <label for="input-hw-climate">Clima y Geografía Dominante</label>
+                  <input type="text" id="input-hw-climate">
+                </div>
+                <div class="field-group">
+                  <label for="input-hw-hab">Tipo de Asentamientos</label>
+                  <input type="text" id="input-hw-hab">
+                </div>
+                <div class="field-group">
+                  <label for="input-hw-crime">Ley, Orden y Criminalidad</label>
+                  <input type="text" id="input-hw-crime">
+                </div>
+                <div class="field-group">
+                  <label for="input-hw-mood">Ánimo de la Población</label>
+                  <input type="text" id="input-hw-mood">
+                </div>
+                <div class="field-group">
+                  <label for="input-hw-wealth">Uso de la Riqueza de la Casa</label>
+                  <input type="text" id="input-hw-wealth">
+                </div>
+              </div>
             </div>
+
+            <!-- Dominios (1 Primario + 2 Secundarios) -->
+            <div class="sheet-card full-span">
+              <h3 class="panel-heading">
+                <span>3. Dominios de la Casa (Casa Mayor: 1 Primario + 2 Secundarios)</span>
+                <span class="muted" style="font-size:0.72rem;font-family:var(--font-sans);">Manual p. 87–90</span>
+              </h3>
+              <div class="domains-three-grid" id="domains-editor"></div>
+            </div>
+
+            <!-- Rasgos de la Casa -->
+            <div class="sheet-card full-span">
+              <h3 class="panel-heading">
+                <span>4. Rasgos de la Casa (House Traits)</span>
+                <span class="muted" style="font-size:0.72rem;font-family:var(--font-sans);">Manual p. 91</span>
+              </h3>
+              <p class="muted" style="font-size:0.8rem;margin:0 0 10px;">Gastar <strong>1 Impulso</strong> permite a cualquier PJ aplicar un Rasgo de la Casa durante toda la escena.</p>
+              <div class="traits-chips-wrap" id="house-traits-list"></div>
+              <div style="display:flex;gap:8px;margin-top:10px;max-width:520px;">
+                <input type="text" id="input-new-trait" placeholder="Ej. Inflexible, Maestros del Veneno, Protegidos por Corrino..." style="flex:1;background:var(--bg-obsidian);border:1px solid var(--border-strong);border-radius:var(--radius-sm);color:var(--sand);padding:7px 10px;">
+                <button class="btn btn-sm btn-brass" id="btn-add-trait" type="button">+ Añadir Rasgo</button>
+              </div>
+            </div>
+
+            <!-- Enemigos de la Casa -->
+            <div class="sheet-card full-span">
+              <h3 class="panel-heading">
+                <span>5. Enemigos de la Casa (Casa Mayor: 1 Casa Mayor + 1 Casa Menor)</span>
+                <button class="btn btn-sm btn-crimson" id="btn-add-enemy" type="button">+ Añadir Enemigo</button>
+              </h3>
+              <p class="muted" style="font-size:0.8rem;margin:0 0 12px;">El <strong>Enemigo #1</strong> sincroniza automáticamente a la Casa Enemiga en el Capítulo 1 y en las fichas de PNJs. Gastar 1 Amenaza permite introducir un Enemigo en escena (p. 96).</p>
+              <div class="enemies-grid" id="house-enemies-list"></div>
+            </div>
+
           </div>
 
-          <div>
-            <h3 class="panel-heading"><span>Arquitecto y 3 Agentes de Campo</span></h3>
-            <div id="roster-editor"></div>
+          <div style="margin-top:16px;display:flex;justify-content:flex-end;gap:10px;">
+            <button class="btn btn-brass" id="btn-save-house" type="button">Guardar Hoja de la Casa y Sincronizar Campaña</button>
           </div>
         </div>
 
-        <hr class="divider">
-        <h3 class="panel-heading"><span>Estructura Escalable del Arco I — Orden Libre de Capítulos</span></h3>
-        <p class="muted" style="font-size:0.88rem;margin-top:0;">Tras completar el Capítulo 1, los jugadores deciden con su Arquitecto en qué sistemas posicionar a sus 3 Agentes y en qué orden abordar los siguientes capítulos del Arco I.</p>
-        <div class="chapters-roadmap" id="chapters-roadmap"></div>
+        <!-- SUBPESTAÑA B: LOS 15 ROLES DE LA CASA Y 3 AGENTES POR JUGADOR -->
+        <div id="house-sub-roles" class="subtab-pane">
+          <div class="roles-toolbar">
+            <div class="filter-row" style="margin-bottom:0;" id="role-filters">
+              <button class="btn btn-sm btn-brass" data-role-filter="all">Todos los Roles (15)</button>
+              <button class="btn btn-sm" data-role-filter="player">Solo Jugadores (Arquitectos)</button>
+              <button class="btn btn-sm" data-role-filter="npc">PNJs de la Casa</button>
+              <button class="btn btn-sm" data-role-filter="vacant">Vacantes</button>
+            </div>
+            <span class="muted" style="font-size:0.8rem;">Cambia cualquier rol a <strong>Jugador (Arquitecto)</strong> para asignarle automáticamente sus <strong>3 Agentes de campo</strong>.</span>
+          </div>
+          <div class="roles-grid" id="roles-grid"></div>
+        </div>
+
+        <!-- SUBPESTAÑA C: HOJA DE RUTA DEL ARCO I -->
+        <div id="house-sub-roadmap" class="subtab-pane">
+          <h3 class="panel-heading"><span>Estructura Escalable del Arco I — Orden Libre de Capítulos</span></h3>
+          <p class="muted" style="font-size:0.88rem;margin-top:0;">Tras completar el Capítulo 1, los jugadores (desde sus respectivos Roles en la Casa) coordinan dónde desplegar a sus 3 Agentes en el Mapa Galáctico para decidir en qué orden abordar los siguientes capítulos.</p>
+          <div class="chapters-roadmap" id="chapters-roadmap"></div>
+        </div>
       </section>
 
       <!-- PESTAÑA 5: DRAMATIS PERSONAE -->
@@ -342,7 +466,7 @@
           <article class="rule-card">
             <h3>3. Modo Arquitecto vs. Modo Agente</h3>
             <table class="rule-table">
-              <thead><tr><th>Aspecto</th><th>Arquitecto (Miembro Casa)</th><th>3 Agentes (Campo)</th></tr></thead>
+              <thead><tr><th>Aspecto</th><th>Arquitecto (1 de los 15 Roles)</th><th>3 Agentes por Jugador</th></tr></thead>
               <tbody>
                 <tr><td>Posición</td><td>A salvo tras bambalinas / Corte</td><td>En peligro directo dentro de la zona</td></tr>
                 <tr><td>Activos</td><td>Mueve informantes, escoltas y recursos</td><td>Actúan como activos vivos (Calidad = menor entre Entender/Mover − 4)</td></tr>
