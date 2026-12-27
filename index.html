@@ -128,6 +128,7 @@
           <button class="btn btn-sm" data-atmo="funeral">Funeral</button>
           <button class="btn btn-sm" data-atmo="jihad">Yihad</button>
           <button class="btn btn-sm" data-atmo="court">Corte</button>
+          <button class="btn btn-sm" data-atmo="warroom">Guerra</button>
         </div>
         <div class="atmo-quote" id="atmo-display">
           «El resplandor ámbar de las globoluces primitivas rebota sobre el basalto pulido del ataúd vacío; nadie mira la piedra, todos miran los ojos del nuevo Heredero.»
@@ -141,10 +142,11 @@
       <nav class="nav-tabs" role="tablist" aria-label="Secciones de la pantalla del Master">
         <button class="nav-tab active" data-tab="tab-mapa" role="tab" aria-selected="true">1. Mapa Galáctico (80 A.G.)</button>
         <button class="nav-tab" data-tab="tab-cap1" role="tab" aria-selected="false">2. Cap. 1: El Ataúd Vacío</button>
-        <button class="nav-tab" data-tab="tab-espionaje" role="tab" aria-selected="false">3. Conflicto de Espionaje</button>
-        <button class="nav-tab" data-tab="tab-casa" role="tab" aria-selected="false">4. Hoja de Casa (15 Roles)</button>
-        <button class="nav-tab" data-tab="tab-npcs" role="tab" aria-selected="false">5. Dramatis Personae</button>
-        <button class="nav-tab" data-tab="tab-reglas" role="tab" aria-selected="false">6. Reglas 2d20</button>
+        <button class="nav-tab" data-tab="tab-espionaje" role="tab" aria-selected="false">3. Espionaje (Cap. 1)</button>
+        <button class="nav-tab" data-tab="tab-cap2" role="tab" aria-selected="false">4. Cap. 2: Cuarto de Guerra</button>
+        <button class="nav-tab" data-tab="tab-casa" role="tab" aria-selected="false">5. Hoja de Casa (15 Roles)</button>
+        <button class="nav-tab" data-tab="tab-npcs" role="tab" aria-selected="false">6. Dramatis Personae</button>
+        <button class="nav-tab" data-tab="tab-reglas" role="tab" aria-selected="false">7. Reglas 2d20</button>
       </nav>
 
       <!-- PESTAÑA 1: MAPA GALÁCTICO Y ESTADO DE LA GUERRA -->
@@ -230,7 +232,54 @@
         </div>
       </section>
 
-      <!-- PESTAÑA 4: REGISTRO COMPLETO DE LA CASA (HOUSE RECORD SHEET + 15 ROLES) -->
+      <!-- PESTAÑA 4: CAPÍTULO 2 — EL CUARTO DE GUERRA (CIERRE DEL ARCO I) -->
+      <section id="tab-cap2" class="tab-pane panel">
+        <div class="chapter-hero">
+          <img src="assets/cuarto-de-guerra.jpg" alt="Cuarto de Guerra de la Casa con mesa estelar de basalto y tres objetivos planetarios proyectados">
+          <div class="chapter-hero-content">
+            <div class="kicker" id="cap2-kicker">ARCO I · CAPÍTULO 2 · CIERRE DEL ARCO I</div>
+            <h2>El Cuarto de Guerra — Despliegue hacia el Arco II</h2>
+            <p id="cap2-premise"></p>
+          </div>
+        </div>
+
+        <!-- Balance heredado del Capítulo 1 -->
+        <div class="inherited-strip" id="cap2-inherited-summary"></div>
+
+        <!-- Objetivos del Capítulo 2 -->
+        <h3 class="panel-heading">
+          <span>Objetivos del Capítulo 2 (Cierre del Arco I)</span>
+          <span style="font-size:0.74rem;color:var(--ash);font-family:var(--font-sans);">Haz clic para marcar progreso</span>
+        </h3>
+        <div class="objectives-grid" id="cap2-objectives"></div>
+
+        <!-- Los 3 Objetivos Planetarios del Arco II -->
+        <h3 class="panel-heading">
+          <span>Los 3 Objetivos Planetarios — Misiones del Arco II</span>
+          <span style="font-size:0.74rem;color:var(--ash);font-family:var(--font-sans);">Cada objetivo define una misión del Arco II</span>
+        </h3>
+        <div class="warroom-missions-grid" id="warroom-missions-grid"></div>
+
+        <!-- Mesa de Reparto Rápido de Agentes por Jugador -->
+        <h3 class="panel-heading" style="margin-top:22px;">
+          <span>Mesa de Reparto de Agentes (Sincronizada con el Mapa Galáctico)</span>
+          <button class="btn btn-sm" id="btn-jump-roles-from-warroom">Editar Roles / Agentes</button>
+        </h3>
+        <p class="muted" style="font-size:0.85rem;margin:0 0 12px;">Asigna en un clic a los 3 Agentes de cada jugador entre los 3 planetas objetivo del Arco II (o déjalos en reserva en Corrino). Todos los cambios actualizan el Mapa Galáctico en tiempo real.</p>
+        <div class="warroom-dispatch-grid" id="warroom-dispatch-board"></div>
+
+        <!-- Sellar Despliegue y Cerrar Arco I -->
+        <div class="arc-seal-box" id="warroom-seal-box"></div>
+
+        <!-- Guión por Escenas del Capítulo 2 -->
+        <h3 class="panel-heading" style="margin-top:22px;">
+          <span>Guión por Escenas — El Cuarto de Guerra (Fin del Arco I)</span>
+          <button class="btn btn-sm btn-brass" id="btn-view-starmap-from-warroom">Ver Despliegue en Mapa Galáctico →</button>
+        </h3>
+        <div class="scene-list" id="cap2-scenes"></div>
+      </section>
+
+      <!-- PESTAÑA 5: REGISTRO COMPLETO DE LA CASA (HOUSE RECORD SHEET + 15 ROLES) -->
       <section id="tab-casa" class="tab-pane panel">
         <div class="section-intro" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px;">
           <div>
@@ -402,11 +451,15 @@
           <div class="roles-grid" id="roles-grid"></div>
         </div>
 
-        <!-- SUBPESTAÑA C: HOJA DE RUTA DEL ARCO I -->
+        <!-- SUBPESTAÑA C: HOJA DE RUTA DE LA CAMPAÑA -->
         <div id="house-sub-roadmap" class="subtab-pane">
-          <h3 class="panel-heading"><span>Estructura Escalable del Arco I — Orden Libre de Capítulos</span></h3>
-          <p class="muted" style="font-size:0.88rem;margin-top:0;">Tras completar el Capítulo 1, los jugadores (desde sus respectivos Roles en la Casa) coordinan dónde desplegar a sus 3 Agentes en el Mapa Galáctico para decidir en qué orden abordar los siguientes capítulos.</p>
+          <h3 class="panel-heading"><span>Arco I: ¿Quiénes somos en esta guerra? (2 Capítulos)</span></h3>
+          <p class="muted" style="font-size:0.86rem;margin-top:0;">El Arco I comienza en el funeral del ataúd vacío (Cap. 1) y cierra en el Cuarto de Guerra del planeta natal (Cap. 2).</p>
           <div class="chapters-roadmap" id="chapters-roadmap"></div>
+
+          <h3 class="panel-heading" style="margin-top:22px;"><span>Arco II: Los Tres Frentes del Imperio (Orden elegido en el Cuarto de Guerra)</span></h3>
+          <p class="muted" style="font-size:0.86rem;margin-top:0;">Cada objetivo asignado en el Cuarto de Guerra se convierte en una misión de campo del Arco II en el orden fijado por la mesa.</p>
+          <div class="chapters-roadmap" id="arc2-roadmap"></div>
         </div>
       </section>
 

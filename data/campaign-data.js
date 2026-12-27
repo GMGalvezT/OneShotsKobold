@@ -295,62 +295,74 @@ window.DUNE_CAMPAIGN_DATA = {
       title: "¿Quiénes somos en esta guerra?",
       status: "active",
       summary:
-        "Año 80 A.G. La guerra contra las Máquinas Pensantes desangra los corredores estelares alrededor del Sistema Corrino. Tras la muerte sin rastro del anterior Regente de la Casa, los jugadores deben reconstruir sus alianzas, purgar la traición interna y decidir en qué frentes galácticos desplegar a sus tres Agentes para demostrar su lealtad al Emperador.",
+        "Año 80 A.G. Tras la emboscada al anterior Regente y el funeral del ataúd vacío en Corrino (Cap. 1), los jugadores regresan al Cuarto de Guerra de {HOMEWORLD} (Cap. 2) para repartir a sus Agentes entre los 3 objetivos planetarios que definirán el Arco II. El Arco I cierra al sellar las órdenes de despliegue.",
       chapters: [
         {
           id: "cap-1",
           code: "CAP. 1",
           title: "El Ataúd Vacío",
           status: "available",
-          recommendedOrder: "Inicio obligatorio del Arco I",
+          recommendedOrder: "Inicio del Arco I",
           systemId: "corrino",
           conflictType: "Conflicto de Espionaje",
           summary:
-            "Funeral simbólico del anterior Regente. Descubrir a los aliados del nuevo heredero, desenmascarar al espía de Casa Drazin que filtró la ruta de la nave y ganar el favor del Regente."
+            "Funeral simbólico del anterior Regente en el Sistema Corrino. Identificar a los aliados de {HEIR}, desenmascarar a Soren Kaelis ({ENEMY}) y ganar el favor del nuevo Regente."
         },
         {
           id: "cap-2",
           code: "CAP. 2",
-          title: "Ecos del Corredor de Ceniza",
-          status: "planned",
-          recommendedOrder: "Orden libre (tras Cap. 1)",
-          systemId: "bela-tegeuse",
-          conflictType: "Guerra / Infiltración Táctica",
+          title: "El Cuarto de Guerra",
+          status: "available",
+          recommendedOrder: "Cierre del Arco I",
+          systemId: "corrino",
+          conflictType: "Estrategia Arquitecto y Despliegue",
           summary:
-            "Rastrear la baliza modificada que atrajo a los cazadores mecánicos contra la nave del difunto Regente en el frente asediado de Bela Tegeuse. (Listo para escalar en la siguiente iteración)."
-        },
-        {
-          id: "cap-3",
-          code: "CAP. 3",
-          title: "Sangre en los Astilleros",
-          status: "planned",
-          recommendedOrder: "Orden libre (tras Cap. 1)",
-          systemId: "ginaz",
-          conflictType: "Intriga y Escaramuza",
-          summary:
-            "Asegurar el apoyo de los comandantes de Ginaz y frenar un sabotaje contra los cruceros de asalto imperiales antes de la ofensiva. (Listo para escalar en la siguiente iteración)."
-        },
-        {
-          id: "cap-4",
-          code: "CAP. 4",
-          title: "Los Planos Prohibidos",
-          status: "planned",
-          recommendedOrder: "Orden libre (tras Cap. 1)",
-          systemId: "ix",
-          conflictType: "Espionaje Industrial",
-          summary:
-            "Investigar el desvío de generadores Holtzman entre Ix y Richese y descubrir hasta dónde llega el pacto encubierto de Casa Drazin. (Listo para escalar en la siguiente iteración)."
+            "Consejo de guerra en el planeta natal de {HOUSE} ({HOMEWORLD}). Los jugadores reparten a sus Agentes en 3 objetivos planetarios distintos y fijan el orden de las misiones del Arco II."
         }
       ]
     },
     {
       id: "arc-2",
       number: "ARCO II",
-      title: "El Precio del Hierro y la Especia",
-      status: "locked",
+      title: "Los Tres Frentes del Imperio",
+      status: "upcoming",
       summary:
-        "Espacio reservado para el segundo arco de campaña: la contraofensiva imperial, los dilemas morales de los Edictos Butlerianos y la guerra abierta en las sombras contra Casa Drazin.",
-      chapters: []
+        "Cada uno de los 3 objetivos decididos en el Cuarto de Guerra se convierte en una misión de campo jugable en el orden elegido por los jugadores: Espionaje (Ix), Asalto a Base (Bela Tegeuse) y Alianzas y Mapas Estelares Seguros (Richese).",
+      chapters: [
+        {
+          id: "a2-m1",
+          code: "ARCO II · OBJ. 1",
+          title: "Ojos en el Vacío (Espionaje)",
+          status: "planned",
+          recommendedOrder: "Orden elegido en el Cuarto de Guerra",
+          systemId: "ix",
+          conflictType: "Espionaje / Inteligencia",
+          summary:
+            "Infiltración en Ix (Alkalurops) para interceptar transmisiones y descubrir cuál será el próximo movimiento ofensivo de las Máquinas Pensantes."
+        },
+        {
+          id: "a2-m2",
+          code: "ARCO II · OBJ. 2",
+          title: "Botín de Hierro y Naves (Asalto)",
+          status: "planned",
+          recommendedOrder: "Orden elegido en el Cuarto de Guerra",
+          systemId: "bela-tegeuse",
+          conflictType: "Asalto / Guerra",
+          summary:
+            "Asalto táctico a una base fortificada en Bela Tegeuse para capturar armamento pesado anti-máquinas, escudos Holtzman y fragatas operativas."
+        },
+        {
+          id: "a2-m3",
+          code: "ARCO II · OBJ. 3",
+          title: "Rutas sin Abismo (Alianzas y Cartografía)",
+          status: "planned",
+          recommendedOrder: "Orden elegido en el Cuarto de Guerra",
+          systemId: "richese",
+          conflictType: "Intriga / Diplomacia / Navegación",
+          summary:
+            "Consolidación de alianzas en Richese (Eridani A) y obtención de mapas estelares verificados para ejecutar brincos espaciales seguros sin riesgo."
+        }
+      ]
     },
     {
       id: "arc-3",
@@ -358,7 +370,7 @@ window.DUNE_CAMPAIGN_DATA = {
       title: "El Juicio de Corrino",
       status: "locked",
       summary:
-        "Espacio reservado para el desenlace de campaña: la batalla decisiva contra la célula de máquinas pensantes, el ajuste de cuentas en el Landsraad y el lugar definitivo de la Casa junto al Trono.",
+        "Desenlace de la campaña: la ofensiva decisiva contra la célula de Máquinas Pensantes, el ajuste de cuentas definitivo con {ENEMY} y el lugar final de {HOUSE} junto al Trono Imperial.",
       chapters: []
     }
   ],
@@ -446,6 +458,7 @@ window.DUNE_CAMPAIGN_DATA = {
       id: "bela-tegeuse",
       name: "Sistema Bela Tegeuse",
       subtitle: "Frente de Asedio y Bastión de Cymeks",
+      arc2Objective: "OBJ. ARCO II · ASALTO (ARMAS Y NAVES)",
       role: "Frente Militar de Choque",
       threatLevel: "Crítico — Combate Activo",
       threatCode: "critical",
@@ -490,6 +503,7 @@ window.DUNE_CAMPAIGN_DATA = {
       id: "ix",
       name: "Sistema Ix (Alkalurops)",
       subtitle: "Cavernas Industriales y Tecnología de Borde",
+      arc2Objective: "OBJ. ARCO II · ESPIONAJE (MÁQUINAS)",
       role: "Frente Tecnológico y Contraespionaje",
       threatLevel: "Alto — Infiltración Silenciosa",
       threatCode: "high",
@@ -512,6 +526,7 @@ window.DUNE_CAMPAIGN_DATA = {
       id: "richese",
       name: "Sistema Richese (Eridani A)",
       subtitle: "Mundos-Forja y Rutas de Suministro",
+      arc2Objective: "OBJ. ARCO II · ALIANZAS Y RUTAS SEGURAS",
       role: "Frente Logístico y Cartografía Estelar",
       threatLevel: "Moderado — Emboscadas en Ruta",
       threatCode: "medium",
@@ -644,6 +659,169 @@ window.DUNE_CAMPAIGN_DATA = {
       successAllies: "Coalición interna asegurada: Lady Mirella Tavin (Activo de Inteligencia Calidad 2) y Comandante Garrick Solen (Activo Militar/Escolta Calidad 2) disponibles para el Arquitecto.",
       bonusFavor: "Favor del Regente ≥ 4: Activo de Campaña «Sello de Mando del Regente (Calidad 2)» + autoridad para elegir libremente el orden de los frentes en el Arco I con +2 Impulso inicial en la próxima sesión."
     }
+  },
+
+  chapter2: {
+    id: "cap-2",
+    title: "Capítulo 2: El Cuarto de Guerra",
+    subtitle: "Cierre del Arco I · Consejo Estratégico en {HOMEWORLD} y Reparto de Agentes",
+    location: "Cuarto de Guerra de la Ciudadela de {HOUSE} — {HOMEWORLD}",
+    premise:
+      "Tras el funeral del ataúd vacío en Corrino, los señores y oficiales de {HOUSE} regresan a su planeta natal, {HOMEWORLD}. Con la confirmación de que la guerra contra las Máquinas Pensantes entra en una fase decisiva —y que {ENEMY} conspira entre bastidores—, el Consejo se reúne alrededor de la mesa estelar del Cuarto de Guerra. Hay tres objetivos críticos en tres planetas distintos del sector; los jugadores deben usar sus Roles de la Casa (Modo Arquitecto) para preparar activos y repartir a sus Agentes entre los tres frentes. Cada objetivo se convertirá en una misión completa del Arco II, y con la orden de despliegue concluye el Arco I.",
+    objectives: [
+      {
+        id: "c2-obj-brief",
+        type: "Principal",
+        title: "Consolidar la situación tras el funeral",
+        detail:
+          "Evaluar frente a {HEIR} los resultados del Capítulo 1 (aliados asegurados, estado de Soren Kaelis y el Sello de Mando del Regente) antes de comprometer los recursos de {HOUSE}."
+      },
+      {
+        id: "c2-obj-prep",
+        type: "Principal",
+        title: "Preparar Activos desde los Roles de la Casa (Modo Arquitecto)",
+        detail:
+          "Cada jugador realiza al menos 1 acción de Arquitecto desde su Rol (Maestro de Espías, Enviado, Señor de la Guerra, Tesorero, Erudito, etc.) para dotar a las células de campo con inteligencia, equipo o salvoconductos."
+      },
+      {
+        id: "c2-obj-deploy",
+        type: "Principal",
+        title: "Repartir a los Agentes en los 3 Objetivos y sellar el orden del Arco II",
+        detail:
+          "Asignar a los Agentes de cada jugador entre Espionaje (Ix), Asalto a Base (Bela Tegeuse) y Alianzas/Mapas Seguros (Richese), y fijar qué misión se jugará primero en el Arco II."
+      }
+    ],
+    warRoomMissions: [
+      {
+        id: "mission-espionage",
+        code: "OBJETIVO I · ARCO II",
+        shortTitle: "Espionaje · Ix",
+        title: "Siguiente Movimiento de las Máquinas Pensantes",
+        systemId: "ix",
+        planetLabel: "Sistema Ix (Alkalurops)",
+        missionType: "Espionaje e Inteligencia",
+        accent: "spice-blue",
+        goal:
+          "Infiltrarse en las cavernas técnicas de Ix para interceptar un repetidor de señales corrompido y descifrar qué sistema del Sector Corrino será el próximo blanco de las Máquinas Pensantes.",
+        threatProfile:
+          "Vigilancia tecnócrata estricta, subrutinas latentes de Omnius, agentes encubiertos de {ENEMY} y riesgo de delación ante los inquisidores butlerianos.",
+        idealAgents: "Espías, infiltradores, criptógrafos, observadores, agentes de Maestro de Espías o Erudito.",
+        architectPrep:
+          "Entender + Verdad o Comunicar + Poder (Dif. 2): Crear Activo «Identidades de Auditor Técnico (Calidad 2)» o «Claves de Frecuencia de Mirella (Calidad 2)» para el inicio de esta misión.",
+        successReward:
+          "Conocer con antelación el objetivo y vector exacto del próximo ataque mecánico (−1 Dificultad en las defensas del Arco III y ventaja táctica ante el Emperador).",
+        failureRisk:
+          "Las Máquinas Pensantes golpean por sorpresa un mundo aliado y {ENEMY} aprovecha el caos para acusar a {HOUSE} de negligencia."
+      },
+      {
+        id: "mission-assault",
+        code: "OBJETIVO II · ARCO II",
+        shortTitle: "Asalto · Bela Tegeuse",
+        title: "Asalto a Base: Armamento y Naves",
+        systemId: "bela-tegeuse",
+        planetLabel: "Sistema Bela Tegeuse",
+        missionType: "Asalto Táctico / Guerra",
+        accent: "crimson",
+        goal:
+          "Ejecutar un golpe quirúrgico sobre el depósito orbital «Bastión Ferro-5» en disputa contra neo-cymeks para capturar fragatas operativas, baterías pesadas y perturbadores anti-máquinas.",
+        threatProfile:
+          "Defensas perimetrales autónomas, patrullas de neo-cymeks acorazados y ventana corta antes de que lleguen refuerzos mecánicos desde el Corredor de Ceniza.",
+        idealAgents: "Veteranos de abordaje, zapadores, escoltas, asesinos tácticos, agentes de Señor de la Guerra, Maestro de Espadas o Cmdte. de Flota.",
+        architectPrep:
+          "Combate + Deber o Entender + Poder (Dif. 2): Crear Activo «Lanzadera de Abordaje Furtiva (Calidad 2)» o «Escuadra de Distracción de Garrick (Calidad 2)».",
+        successReward:
+          "La Casa incorpora una flotilla ligera y arsenales pesados anti-máquinas (+2 Calidad en conflictos de Guerra del Arco II/III y prestigio militar inmediato).",
+        failureRisk:
+          "La Casa entra al tramo final con escasez de naves propias y queda dependiente de contratos humillantes con otras Casas Mayores."
+      },
+      {
+        id: "mission-alliances",
+        code: "OBJETIVO III · ARCO II",
+        shortTitle: "Alianzas · Richese",
+        title: "Consolidación de Alianzas y Mapas Estelares Seguros",
+        systemId: "richese",
+        planetLabel: "Sistema Richese (Eridani A)",
+        missionType: "Intriga, Alianzas y Cartografía",
+        accent: "brass",
+        goal:
+          "Asegurar el respaldo político del Consorcio de Forjas de Richese (y enlaces de Rossak/Ginaz) y recuperar las cartas estelares verificadas que permitan brincos espaciales seguros sin riesgo de perder naves ni caer en emboscadas.",
+        threatProfile:
+          "Juegos de corte implacables, sabotaje diplomático de {ENEMY} y Casa Krell, y cartógrafos corrompidos que venden coordenadas falsas.",
+        idealAgents: "Cortesanos, diplomáticos, navegantes, negociadores, agentes de Enviado, Consejero, Tesorero o Consorte.",
+        architectPrep:
+          "Comunicar + Deber o Justicia (Dif. 2): Crear Activo «Cartas de Crédito de la Casa (Calidad 2)» o «Salvoconducto del Sello del Regente (Calidad 2)».",
+        successReward:
+          "Alianza formal sellada + «Cartas de Salto Seguro (Calidad 3)»: elimina la penalización de pérdida de naves en saltos largos y bloquea futuras emboscadas en ruta.",
+        failureRisk:
+          "Los saltos de la Casa siguen siendo erráticos (riesgo de 1 entre 10 de extravío o emboscada) y {ENEMY} aísla diplomáticamente a {HOUSE}."
+      }
+    ],
+    scenes: [
+      {
+        id: "c2-esc-1",
+        number: "Escena 1",
+        title: "Regreso a {HOMEWORLD} — El Silencio de la Ciudadela",
+        mode: "Transición y Balance del Capítulo 1",
+        readAloud:
+          "«Los propulsores de vuestra lanzadera se apagan bajo el cielo de {HOMEWORLD}. Por primera vez desde el funeral del ataúd vacío, las puertas blindadas del Cuarto de Guerra de {HOUSE} se cierran detrás de vosotros dejando fuera a los curiosos del Landsraad. Sobre el monolito central de basalto, tres proyectores ópticos mecánicos —libres de toda mente pensante— encienden tres esferas ámbar que flotan sobre el Sector Corrino: Ix, Bela Tegeuse y Richese. {HEIR} apoya ambas manos sobre la piedra fría: “En Corrino sobrevivimos al luto. Aquí decidimos cómo ganamos la guerra.”»",
+        gmGuidance:
+          "Abre revisando el balance real del Capítulo 1 (ver panel de Ventajas Heredadas arriba). Si obtuvieron el Favor de {HEIR} ≥ 4, el nuevo Regente coloca el Sello de Mando sobre la mesa y otorga plena autoridad estratégica a los jugadores. Lady Mirella Tavin presenta los informes interceptados y el Comandante Garrick Solen expone el estado crítico de la flota.",
+        tests: [
+          "Entender + Deber (Dif. 1): Sintetizar las pistas recuperadas del espía Soren Kaelis y detectar cómo los tres planetas se conectan entre sí.",
+          "Comunicar + Justicia (Dif. 2): Convencer al consejo menor de la Casa de mantener en secreto absoluto los tres despliegues para evitar nuevas filtraciones."
+        ],
+        architectTip:
+          "Pide a cada jugador que describa su asiento y autoridad en el Cuarto de Guerra según su Rol de la Casa (Enviado, Maestro de Espías, Señor de la Guerra, etc.)."
+      },
+      {
+        id: "c2-esc-2",
+        number: "Escena 2",
+        title: "Los Tres Frentes sobre la Mesa Estelar",
+        mode: "Modo Arquitecto — Preparación de Activos",
+        readAloud:
+          "«Tres expedientes sellados descansan frente a vuestros asientos. El primero huele a ozono y tinta de Ix: sin saber dónde golpearán las Máquinas Pensantes, cada movimiento imperial será ciego. El segundo lleva una placa de acero chamuscado de Bela Tegeuse: nuestras reservas de naves y armamento pesado están al límite tras la emboscada. El tercero contiene una carta estelar incompleta de Richese: sin alianzas firmes y mapas verificados para brincos seguros, enviar tropas al vacío equivale a arrojarlas a la nada.»",
+        gmGuidance:
+          "Presenta los 3 Objetivos del Arco II usando el Tablero de Reparto interactivo. Antes de asignar a los agentes, permite que cada jugador haga 1 tirada de preparación en Modo Arquitecto (ver cuadro de «Preparación Arquitecto» en cada objetivo) para fabricar un Activo que sus agentes llevarán al campo en el Arco II.",
+        tests: [
+          "Objetivo I (Ix — Espionaje): Entender + Verdad (Dif. 2) para generar identidades de cobertura o descifrar frecuencias.",
+          "Objetivo II (Bela Tegeuse — Asalto): Combate + Deber (Dif. 2) para asegurar lanzaderas de abordaje o planos de la base.",
+          "Objetivo III (Richese — Alianzas/Mapas): Comunicar + Deber (Dif. 2) para preparar cartas de crédito, dotes comerciales o salvoconductos."
+        ],
+        architectTip:
+          "Cada éxito extra genera Impulso que pueden guardar (hasta 6) o gastar en crear un segundo Activo de apoyo o un Rasgo favorable para el despliegue."
+      },
+      {
+        id: "c2-esc-3",
+        number: "Escena 3",
+        title: "El Dilema del Despliegue (Reparto de Agentes)",
+        mode: "Decisión Táctica e Intriga de Consejo",
+        readAloud:
+          "«Las cifras no mienten: cada uno de vosotros controla tres agentes de élite, pero el vacío exige sangre en tres mundos a la vez. Si concentráis vuestras mejores hojas en un solo frente, los otros quedarán expuestos a {ENEMY} y a los enjambres mecánicos. Si os dividís demasiado, ningún equipo tendrá margen de error. A través de la ventana alta, la primera fragata de transporte enciende sus anillos de carga esperando coordenadas.»",
+        gmGuidance:
+          "Esta es la mecánica central del capítulo: los jugadores debaten en personaje (desde sus Roles) cómo repartir a sus Agentes entre los 3 planetas usando el Tablero Interactivo de esta página. Además, deben acordar EN QUÉ ORDEN jugarán las 3 misiones en el Arco II (1.ª, 2.ª y 3.ª misión): la misión que elijan como 1.ª tendrá ventaja de sorpresa, mientras que la 3.ª reflejará el paso del tiempo y la reacción enemiga.",
+        tests: [
+          "Comunicar + Poder (Opcional — Enfrentada entre PJs si hay disputa de mando): Resolver con elegancia quién lidera la coordinación de una célula mixta.",
+          "Disciplina + Fe (Dif. 1): Asumir el riesgo de enviar agentes sin mapas de salto completos si deciden NO jugar Richese como primera misión."
+        ],
+        architectTip:
+          "Si el GM gasta 2 puntos de Amenaza, llega un correo urgente de Corrino: el Legado Varro Corrino exige ver resultados en un frente antes de que termine el ciclo lunar, añadiendo presión real al orden elegido."
+      },
+      {
+        id: "c2-esc-4",
+        number: "Escena 4",
+        title: "El Sello del Salto — Fin del Arco I",
+        mode: "Clímax Narrativo y Transición al Arco II",
+        readAloud:
+          "«Uno por uno, los sellos de vuestros cargos caen sobre las órdenes de misión. En los hangares subterráneos de {HOMEWORLD}, vuestros agentes revisan sus escudos, cifran sus últimas instrucciones y abordan las naves de salto hacia Ix, Bela Tegeuse y Richese. {HEIR} apaga los proyectores de la mesa estelar hasta dejar solo el brillo tenue de las globoluces. “El Imperio nos creyó heridos junto a un ataúd vacío”, pronuncia el Regente. “Que descubran ahora quiénes somos en esta guerra.”»",
+        gmGuidance:
+          "Pulsa «Sellar Despliegue y Cerrar Arco I» en el tablero. Confirma en voz alta qué agentes viajan a cada planeta y cuál será la primera misión con la que arrancará el Arco II en la siguiente sesión. Otorga puntos de avance/progresión de fin de Arco I según las reglas de Dune 2d20.",
+        tests: [
+          "Cierre del Arco I: Registrar los Activos creados en el Cuarto de Guerra y guardar/exportar el JSON de la Casa si se desea respaldar el estado exacto antes del Arco II."
+        ],
+        architectTip:
+          "Al iniciar el Arco II, los jugadores pasarán al Modo Agente interpretando directamente a los agentes que enviaron a la misión elegida como #1, mientras sus Roles de la Casa les dan soporte a distancia como Arquitectos."
+      }
+    ]
   },
 
   espionageMap: {
@@ -986,6 +1164,11 @@ window.DUNE_CAMPAIGN_DATA = {
       "Dos cortesanos intercambian una reverencia impecable mientras sus dedos rozan el borde de un mensaje cifrado oculto en la manga.",
       "Una copa de vino especiado cambia de manos sin una sola palabra: en el Salón de los Cenotafios, el silencio dice más que cualquier discurso.",
       "El Legado de Corrino apoya dos dedos en su sello imperial. No hace falta amenaza alguna: todos saben cuánto cuesta perder el favor del Trono."
+    ],
+    warroom: [
+      "Las tres esferas proyectadas sobre la mesa de basalto giran con un zumbido mecánico puro; cada órbita marca vidas que dependen de vuestra firma.",
+      "El viento exterior de la fortaleza golpea los ventanales estrechos mientras los oficiales desplazan fichas de latón entre Ix, Bela Tegeuse y Richese.",
+      "En el Cuarto de Guerra no hay vítores ni trompetas: solo el chasquido seco de los sellos de cera cerrando órdenes de salto hacia la oscuridad."
     ]
   },
 

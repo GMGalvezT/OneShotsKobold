@@ -26,6 +26,12 @@
       favor: 1
     },
     completedObjectives: {},
+    arc1Sealed: false,
+    arc2MissionOrder: {
+      "mission-espionage": 1,
+      "mission-assault": 2,
+      "mission-alliances": 3
+    },
     house: JSON.parse(JSON.stringify(DATA.meta.defaultHouse)),
     roles: JSON.parse(JSON.stringify(DATA.defaultHouseRoles))
   };
@@ -42,6 +48,7 @@
         ...parsed,
         pools: { ...defaultState.pools, ...(parsed.pools || {}) },
         clocks: { ...defaultState.clocks, ...(parsed.clocks || {}) },
+        arc2MissionOrder: { ...defaultState.arc2MissionOrder, ...(parsed.arc2MissionOrder || {}) },
         house: {
           ...JSON.parse(JSON.stringify(defaultState.house)),
           ...(parsed.house || {}),
@@ -85,10 +92,12 @@
 
   function fmt(text) {
     if (!text) return "";
+    const hw = (state.house.homeworld && state.house.homeworld.name) || "Kaitain Menor";
     return String(text)
       .replaceAll("{HOUSE}", state.house.name || "Casa Vaelor")
       .replaceAll("{HEIR}", state.house.regentHeir || "Lord Valerius")
-      .replaceAll("{ENEMY}", getPrimaryEnemyName());
+      .replaceAll("{ENEMY}", getPrimaryEnemyName())
+      .replaceAll("{HOMEWORLD}", hw);
   }
 
   function escapeHtml(str) {
@@ -217,10 +226,16 @@
     const strip = document.getElementById("arc-strip");
     strip.innerHTML = DATA.arcs
       .map((arc) => {
-        const isActive = arc.status === "active";
-        const tag = isActive ? "En Curso" : "Próximamente";
+        let isActive = arc.status === "active";
+        let tag = "Próximamente";
+        if (arc.id === "arc-1") {
+          tag = state.arc1Sealed ? "Cerrado ✓" : "En Curso";
+        } else if (arc.id === "arc-2") {
+          isActive = state.arc1Sealed;
+          tag = state.arc1Sealed ? "Listo (3 Misiones)" : "3 Misiones";
+        }
         return `
-          <button class="arc-btn ${isActive ? "active" : "locked"}" data-arc="${arc.id}" ${isActive ? "" : "disabled"} title="${escapeHtml(arc.summary)}">
+          <button class="arc-btn ${isActive ? "active" : "locked"}" data-arc="${arc.id}" ${arc.id === "arc-3" ? "disabled" : ""} title="${escapeHtml(fmt(arc.summary))}">
             <span class="arc-code">${arc.number}</span>
             <span>${escapeHtml(arc.title)}</span>
             <span class="status-tag">${tag}</span>
@@ -228,6 +243,13 @@
         `;
       })
       .join("");
+
+    strip.querySelectorAll(".arc-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (btn.dataset.arc === "arc-1") activateTab("tab-cap1");
+        if (btn.dataset.arc === "arc-2") activateTab("tab-cap2");
+      });
+    });
   }
 
   /* ── RENDER TRACKERS Y RELOJES ───────────────────────────────────────── */
@@ -491,10 +513,15 @@
           .join("")
       : `<p class="muted" style="font-size:0.82rem;margin:0;">Activa al menos un Rol de Jugador en la pestaña 4 para desplegar agentes.</p>`;
 
+    const arc2Badge = sys.arc2Objective
+      ? `<div class="rule-pill-note" style="margin:0 0 12px;border-left-color:var(--spice-blue);"><strong>${escapeHtml(sys.arc2Objective)}</strong> · Objetivo configurable en Cap. 2: Cuarto de Guerra.</div>`
+      : "";
+
     box.innerHTML = `
       <span class="dossier-badge badge-${sys.threatCode}">${escapeHtml(sys.threatLevel)}</span>
       <h3>${escapeHtml(sys.name)}</h3>
       <p class="sub">${escapeHtml(sys.subtitle)}</p>
+      ${arc2Badge}
 
       <div class="dossier-meta">
         <div class="dossier-field">
@@ -541,6 +568,7 @@
         renderSystemDossier();
         renderSidebarRoster();
         renderRolesGrid();
+        renderChapter2();
         showToast(`${role.agents[idx].name} (${role.shortRole}) posicionado en ${sys.name}.`);
       });
     });
@@ -575,6 +603,7 @@
         state.completedObjectives[id] = !state.completedObjectives[id];
         saveState();
         renderChapter1();
+        renderChapter2();
       });
     });
 
@@ -621,6 +650,294 @@
       <li><strong>Asegurar Aliados:</strong> ${escapeHtml(fmt(ch.rewards.successAllies))}</li>
       <li><strong>Bonus (Favor del Regente):</strong> ${escapeHtml(fmt(ch.rewards.bonusFavor))}</li>
     `;
+  }
+
+  /* ── RENDER CAPÍTULO 2: EL CUARTO DE GUERRA (CIERRE ARCO I) ──────────── */
+
+  function renderChapter2() {
+    const ch = DATA.chapter2;
+    if (!ch) return;
+
+    document.getElementById("cap2-kicker").textContent =
+      `ARCO I · CAPÍTULO 2 · ${fmt("{HOMEWORLD}").toUpperCase()} · CIERRE DEL ARCO I`;
+    document.getElementById("cap2-premise").textContent = fmt(ch.premise);
+
+    // 1. Balance heredado del Capítulo 1
+    const allAgents = getAllActiveAgents();
+    const deployedToArc2 = allAgents.filter((e) => ["ix", "bela-tegeuse", "richese"].includes(e.agent.assignedSystem)).length;
+    const hasBonusSeal = state.clocks.favor >= 4;
+    const spySolved = !!state.completedObjectives["obj-spy"];
+    const alliesSolved = !!state.completedObjectives["obj-allies"];
+
+    document.getElementById("cap2-inherited-summary").innerHTML = `
+      <div class="inherited-pill ${spySolved ? "earned" : ""}">
+        <strong>Inteligencia Cap. 1 (Espía)</strong>
+        ${spySolved ? "✓ Soren Kaelis desenmascarado: pistas directas hacia Ix y Bela Tegeuse." : "Pendiente en Cap. 1: el rastro de la filtración aún no está cerrado."}
+      </div>
+      <div class="inherited-pill ${alliesSolved ? "earned" : ""}">
+        <strong>Coalición Interna (Aliados)</strong>
+        ${alliesSolved ? "✓ Lady Mirella y Cmdte. Garrick asesoran en el Cuarto de Guerra." : "Pendiente en Cap. 1: desconfianza residual en el consejo menor."}
+      </div>
+      <div class="inherited-pill ${hasBonusSeal ? "earned" : ""}">
+        <strong>Bonus · Favor de ${escapeHtml(fmt("{HEIR}"))}</strong>
+        ${hasBonusSeal ? "✓ Sello de Mando del Regente (Calidad 2) activo para el despliegue." : `Favor actual: ${state.clocks.favor}/5 (se requiere 4+ para el Sello de Mando).`}
+      </div>
+      <div class="inherited-pill ${deployedToArc2 === allAgents.length && allAgents.length > 0 ? "earned" : ""}">
+        <strong>Cobertura de Despliegue</strong>
+        ${deployedToArc2} de ${allAgents.length} Agentes asignados a los 3 planetas del Arco II.
+      </div>
+    `;
+
+    // 2. Objetivos del Capítulo 2
+    const objBox = document.getElementById("cap2-objectives");
+    objBox.innerHTML = ch.objectives
+      .map((obj) => {
+        const done = !!state.completedObjectives[obj.id];
+        return `
+          <div class="objective-card ${done ? "completed" : ""}" data-c2-obj="${obj.id}">
+            <div class="obj-check">${done ? "✓" : ""}</div>
+            <div>
+              <div class="obj-type">Objetivo ${escapeHtml(obj.type)}</div>
+              <div class="obj-title">${escapeHtml(fmt(obj.title))}</div>
+              <p class="obj-desc">${escapeHtml(fmt(obj.detail))}</p>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+
+    objBox.querySelectorAll("[data-c2-obj]").forEach((card) => {
+      card.addEventListener("click", () => {
+        const id = card.dataset.c2Obj;
+        state.completedObjectives[id] = !state.completedObjectives[id];
+        saveState();
+        renderChapter2();
+      });
+    });
+
+    // 3. Los 3 Objetivos Planetarios del Arco II
+    const missionsGrid = document.getElementById("warroom-missions-grid");
+    missionsGrid.innerHTML = ch.warRoomMissions
+      .map((m) => {
+        const orderVal = state.arc2MissionOrder[m.id] || 1;
+        const assigned = allAgents.filter((e) => e.agent.assignedSystem === m.systemId);
+        let coverageLabel = "Sin cobertura";
+        let coverageColor = "#ef9186";
+        if (assigned.length >= 1 && assigned.length <= 2) {
+          coverageLabel = "Célula mínima";
+          coverageColor = "#e9ab6d";
+        } else if (assigned.length >= 3 && assigned.length <= 4) {
+          coverageLabel = "Fuerza sólida";
+          coverageColor = "#95cc9f";
+        } else if (assigned.length >= 5) {
+          coverageLabel = "Operación reforzada";
+          coverageColor = "#a8ddf2";
+        }
+
+        return `
+          <article class="warroom-mission-card accent-${m.accent}">
+            <div class="mission-card-top">
+              <span class="agent-tag">${escapeHtml(m.code)}</span>
+              <select class="mission-order-select" data-mission-order="${m.id}" title="Orden de juego en el Arco II">
+                <option value="1" ${orderVal === 1 ? "selected" : ""}>1.ª Misión Arco II</option>
+                <option value="2" ${orderVal === 2 ? "selected" : ""}>2.ª Misión Arco II</option>
+                <option value="3" ${orderVal === 3 ? "selected" : ""}>3.ª Misión Arco II</option>
+              </select>
+            </div>
+
+            <div>
+              <div class="mission-planet-line">${escapeHtml(m.planetLabel)} · ${escapeHtml(m.missionType)}</div>
+              <h4>${escapeHtml(m.title)}</h4>
+            </div>
+
+            <div class="mission-coverage-bar">
+              <span><strong>${assigned.length}</strong> ${assigned.length === 1 ? "Agente asignado" : "Agentes asignados"}</span>
+              <span style="color:${coverageColor};font-weight:600;">${coverageLabel}</span>
+            </div>
+
+            <div class="mission-assigned-list">
+              ${
+                assigned.length > 0
+                  ? assigned
+                      .map((e) => `<span class="assigned-agent-tag">${escapeHtml(e.agent.name)} · ${escapeHtml(e.shortRole)}</span>`)
+                      .join("")
+                  : `<span class="muted" style="font-size:0.76rem;font-style:italic;">Ningún agente asignado aún a este planeta.</span>`
+              }
+            </div>
+
+            <div class="mission-detail-block">
+              <strong>Objetivo:</strong> ${escapeHtml(fmt(m.goal))}
+            </div>
+            <div class="mission-detail-block">
+              <strong>Perfil Ideal:</strong> ${escapeHtml(m.idealAgents)}
+            </div>
+            <div class="mission-detail-block">
+              <strong>Preparación Arquitecto (2d20):</strong> ${escapeHtml(fmt(m.architectPrep))}
+            </div>
+            <div class="mission-detail-block">
+              <strong>Éxito:</strong> ${escapeHtml(fmt(m.successReward))}<br>
+              <strong>Riesgo si falla / se retrasa:</strong> ${escapeHtml(fmt(m.failureRisk))}
+            </div>
+          </article>
+        `;
+      })
+      .join("");
+
+    missionsGrid.querySelectorAll("[data-mission-order]").forEach((sel) => {
+      sel.addEventListener("change", () => {
+        const targetId = sel.dataset.missionOrder;
+        const newOrder = parseInt(sel.value, 10);
+        const oldOrder = state.arc2MissionOrder[targetId];
+        // Intercambiar con la misión que tenía ese número para mantener 1, 2, 3 únicos
+        Object.keys(state.arc2MissionOrder).forEach((k) => {
+          if (k !== targetId && state.arc2MissionOrder[k] === newOrder) {
+            state.arc2MissionOrder[k] = oldOrder;
+          }
+        });
+        state.arc2MissionOrder[targetId] = newOrder;
+        saveState();
+        renderChapter2();
+        renderRolesGrid();
+        showToast("Orden de misiones del Arco II actualizado.");
+      });
+    });
+
+    // 4. Mesa de Reparto Rápido por Jugador
+    const dispatchBox = document.getElementById("warroom-dispatch-board");
+    const players = getPlayerRoles();
+    if (players.length === 0) {
+      dispatchBox.innerHTML = `<p class="muted" style="font-size:0.86rem;">Activa al menos un Rol de Jugador en la pestaña 5 (Hoja de Casa → Los 15 Roles) para repartir agentes.</p>`;
+    } else {
+      dispatchBox.innerHTML = players
+        .map((role) => {
+          ensureThreeAgents(role);
+          return `
+            <div class="dispatch-role-card">
+              <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;">
+                <div>
+                  <strong style="font-family:var(--font-display);font-size:0.95rem;color:var(--sand);">${escapeHtml(role.shortRole)}</strong>
+                  <span class="muted" style="font-size:0.78rem;"> · ${escapeHtml(role.playerName || "Jugador")} (${escapeHtml(role.characterName || "Arquitecto")})</span>
+                </div>
+                <span class="mini-loc-pill">3 Agentes</span>
+              </div>
+              ${role.agents
+                .map((ag, idx) => {
+                  const s = ag.assignedSystem;
+                  return `
+                    <div class="dispatch-agent-item">
+                      <div class="dispatch-agent-meta">
+                        <strong style="color:var(--sand);">${escapeHtml(ag.name)}</strong>
+                        <span class="muted" style="font-size:0.74rem;">${escapeHtml(ag.specialty || "Agente de campo")}</span>
+                      </div>
+                      <div class="dispatch-btn-row">
+                        <button type="button" class="dispatch-btn ${s === "ix" ? "active-ix" : ""}" data-wr-role="${role.id}" data-wr-idx="${idx}" data-wr-sys="ix">Espionaje (Ix)</button>
+                        <button type="button" class="dispatch-btn ${s === "bela-tegeuse" ? "active-bela" : ""}" data-wr-role="${role.id}" data-wr-idx="${idx}" data-wr-sys="bela-tegeuse">Asalto (Bela T.)</button>
+                        <button type="button" class="dispatch-btn ${s === "richese" ? "active-richese" : ""}" data-wr-role="${role.id}" data-wr-idx="${idx}" data-wr-sys="richese">Alianzas (Richese)</button>
+                        <button type="button" class="dispatch-btn ${s === "corrino" ? "active-corrino" : ""}" data-wr-role="${role.id}" data-wr-idx="${idx}" data-wr-sys="corrino">Reserva (Corrino)</button>
+                      </div>
+                    </div>
+                  `;
+                })
+                .join("")}
+            </div>
+          `;
+        })
+        .join("");
+
+      dispatchBox.querySelectorAll("[data-wr-role]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const role = state.roles.find((r) => r.id === btn.dataset.wrRole);
+          const idx = parseInt(btn.dataset.wrIdx, 10);
+          if (!role || !role.agents[idx]) return;
+          role.agents[idx].assignedSystem = btn.dataset.wrSys;
+          saveState();
+          renderChapter2();
+          renderGalaxyMap();
+          renderSystemDossier();
+          renderSidebarRoster();
+          renderRolesGrid();
+          showToast(`${role.agents[idx].name} asignado a ${getSystemName(btn.dataset.wrSys)}.`);
+        });
+      });
+    }
+
+    // 5. Panel de Sello / Cierre del Arco I
+    const orderedMissions = [...ch.warRoomMissions].sort(
+      (a, b) => (state.arc2MissionOrder[a.id] || 9) - (state.arc2MissionOrder[b.id] || 9)
+    );
+    const sequenceStr = orderedMissions
+      .map((m, i) => `<strong>${i + 1}.º</strong> ${escapeHtml(m.shortTitle)}`)
+      .join(" → ");
+
+    const sealBox = document.getElementById("warroom-seal-box");
+    sealBox.classList.toggle("sealed", !!state.arc1Sealed);
+    sealBox.innerHTML = `
+      <div>
+        <div class="agent-tag" style="color:${state.arc1Sealed ? "#95cc9f" : "var(--brass)"};">
+          ${state.arc1Sealed ? "✓ ARCO I CERRADO — ÓRDENES DE SALTO SELLADAS" : "CIERRE DEL ARCO I · ORDEN DE MISIONES DEL ARCO II"}
+        </div>
+        <div style="font-size:0.9rem;color:var(--sand);margin-top:4px;">Secuencia elegida para el Arco II: ${sequenceStr}</div>
+        <div class="muted" style="font-size:0.8rem;margin-top:2px;">
+          ${state.arc1Sealed
+            ? "Los agentes han partido hacia los tres frentes. El Arco I queda concluido y el Arco II listo para comenzar."
+            : "Cuando los jugadores confirmen el reparto de sus agentes y el orden, sella el despliegue para concluir el Arco I."}
+        </div>
+      </div>
+      <button type="button" class="btn ${state.arc1Sealed ? "" : "btn-brass"}" id="btn-seal-arc1">
+        ${state.arc1Sealed ? "Reabrir Consejo de Guerra" : "Sellar Despliegue y Cerrar Arco I"}
+      </button>
+    `;
+
+    document.getElementById("btn-seal-arc1").addEventListener("click", () => {
+      state.arc1Sealed = !state.arc1Sealed;
+      if (state.arc1Sealed) {
+        state.completedObjectives["c2-obj-deploy"] = true;
+      }
+      saveState();
+      renderHeaderAndArcs();
+      renderChapter2();
+      renderRolesGrid();
+      showToast(state.arc1Sealed ? "Arco I concluido. ¡Despliegue hacia el Arco II sellado!" : "Consejo de Guerra reabierto para ajustes.");
+    });
+
+    // 6. Guión por Escenas del Capítulo 2
+    const scenesBox = document.getElementById("cap2-scenes");
+    scenesBox.innerHTML = ch.scenes
+      .map(
+        (sc, idx) => `
+        <article class="scene-item ${idx === 0 ? "open" : ""}">
+          <button class="scene-trigger" type="button">
+            <div class="scene-trigger-left">
+              <span class="scene-num">${escapeHtml(sc.number)}</span>
+              <span class="scene-title">${escapeHtml(fmt(sc.title))}</span>
+              <span class="scene-mode">· ${escapeHtml(sc.mode)}</span>
+            </div>
+            <span class="scene-chevron" style="color:var(--brass);">▾</span>
+          </button>
+          <div class="scene-body">
+            <div class="read-aloud">${escapeHtml(fmt(sc.readAloud))}</div>
+            <p style="font-size:0.9rem;color:var(--sand-muted);margin:0 0 10px;"><strong style="color:var(--sand);">Guía del Master:</strong> ${escapeHtml(fmt(sc.gmGuidance))}</p>
+            <div class="gm-box">
+              <h4>Pruebas 2d20 Sugeridas</h4>
+              <ul>
+                ${sc.tests.map((t) => `<li>${escapeHtml(fmt(t))}</li>`).join("")}
+              </ul>
+            </div>
+            <div class="gm-box" style="border-left:2px solid var(--spice-blue);">
+              <h4>Clave Arquitecto / Roles de la Casa</h4>
+              <p style="margin:0;color:var(--sand-muted);">${escapeHtml(fmt(sc.architectTip))}</p>
+            </div>
+          </div>
+        </article>
+      `
+      )
+      .join("");
+
+    scenesBox.querySelectorAll(".scene-trigger").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        btn.parentElement.classList.toggle("open");
+      });
+    });
   }
 
   /* ── RENDER CONFLICTO DE ESPIONAJE ───────────────────────────────────── */
@@ -1124,6 +1441,7 @@
         renderSystemDossier();
         renderEspionageMap();
         renderZoneDossier();
+        renderChapter2();
       });
     });
 
@@ -1136,6 +1454,7 @@
         renderSidebarRoster();
         renderSystemDossier();
         renderZoneDossier();
+        renderChapter2();
       });
     });
 
@@ -1151,6 +1470,7 @@
         renderSystemDossier();
         renderEspionageMap();
         renderZoneDossier();
+        renderChapter2();
       });
     });
 
@@ -1163,7 +1483,7 @@
           <div class="chapter-tile ${ch.status}">
             <div style="display:flex;justify-content:space-between;align-items:center;">
               <span class="agent-tag">${escapeHtml(ch.code)}</span>
-              <span class="mini-loc-pill">${escapeHtml(getSystemName(ch.systemId))}</span>
+              <span class="mini-loc-pill">${escapeHtml(ch.id === "cap-2" ? fmt("{HOMEWORLD}").slice(0, 18) : getSystemName(ch.systemId))}</span>
             </div>
             <strong style="font-family:var(--font-display);font-size:0.96rem;color:var(--sand);">${escapeHtml(ch.title)}</strong>
             <div style="font-size:0.76rem;color:var(--brass);">${escapeHtml(ch.conflictType)} · ${escapeHtml(ch.recommendedOrder)}</div>
@@ -1171,6 +1491,31 @@
           </div>
         `
         )
+        .join("");
+    }
+
+    // Roadmap de las 3 Misiones del Arco II ordenadas según el Cuarto de Guerra
+    const arc2Roadmap = document.getElementById("arc2-roadmap");
+    if (arc2Roadmap && DATA.chapter2) {
+      const allAgents = getAllActiveAgents();
+      const ordered = [...DATA.chapter2.warRoomMissions].sort(
+        (a, b) => (state.arc2MissionOrder[a.id] || 9) - (state.arc2MissionOrder[b.id] || 9)
+      );
+      arc2Roadmap.innerHTML = ordered
+        .map((m, idx) => {
+          const count = allAgents.filter((e) => e.agent.assignedSystem === m.systemId).length;
+          return `
+            <div class="chapter-tile ${state.arc1Sealed ? "available" : "planned"}">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="agent-tag">ARCO II · MISIÓN #${idx + 1}</span>
+                <span class="mini-loc-pill">${escapeHtml(getSystemName(m.systemId))} · ${count} Ag.</span>
+              </div>
+              <strong style="font-family:var(--font-display);font-size:0.96rem;color:var(--sand);">${escapeHtml(m.title)}</strong>
+              <div style="font-size:0.76rem;color:var(--brass);">${escapeHtml(m.missionType)}</div>
+              <p class="muted" style="font-size:0.82rem;margin:2px 0 0;">${escapeHtml(fmt(m.goal))}</p>
+            </div>
+          `;
+        })
         .join("");
     }
   }
@@ -1310,6 +1655,11 @@
       activateHouseSubtab("house-sub-roles");
     });
     document.getElementById("btn-open-espionage").addEventListener("click", () => activateTab("tab-espionaje"));
+    document.getElementById("btn-jump-roles-from-warroom").addEventListener("click", () => {
+      activateTab("tab-casa");
+      activateHouseSubtab("house-sub-roles");
+    });
+    document.getElementById("btn-view-starmap-from-warroom").addEventListener("click", () => activateTab("tab-mapa"));
 
     // Heráldica en vivo
     ["input-banner-c1", "input-banner-c2", "input-banner-layout", "input-banner-crest", "input-banner-label"].forEach((id) => {
@@ -1438,6 +1788,7 @@
         state.clocks[key] = Math.max(0, Math.min(max, state.clocks[key] + delta));
         saveState();
         renderTrackers();
+        renderChapter2();
       });
     });
 
@@ -1488,6 +1839,7 @@
       state.pools = { momentum: 2, threat: typeMeta.threatPerPlayer * getPlayerRoles().length };
       state.clocks = { ...defaultState.clocks };
       state.completedObjectives = {};
+      state.arc1Sealed = false;
       state.revealHiddenZones = false;
       state.brindisActive = false;
       saveState();
@@ -1503,6 +1855,7 @@
     renderGalaxyMap();
     renderSystemDossier();
     renderChapter1();
+    renderChapter2();
     renderEspionageMap();
     renderZoneDossier();
     renderHouseSheet();

@@ -1705,3 +1705,247 @@ body::before {
   color: var(--brass);
   margin-bottom: 5px;
 }
+
+
+/* ── CHAPTER 2: WAR ROOM & ARC II DISPATCH BOARD ─────────────────────────── */
+
+.atmo-buttons {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.inherited-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.inherited-pill {
+  background: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--brass-dim);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font-size: 0.82rem;
+}
+
+.inherited-pill.earned {
+  border-left-color: var(--emerald-ally);
+  background: linear-gradient(90deg, rgba(93, 143, 104, 0.14), rgba(16, 13, 10, 0.92));
+}
+
+.inherited-pill strong {
+  display: block;
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--brass);
+  margin-bottom: 3px;
+}
+
+.warroom-missions-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (max-width: 1180px) {
+  .warroom-missions-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.warroom-mission-card {
+  background: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.warroom-mission-card.accent-spice-blue { border-top: 3px solid var(--spice-blue); }
+.warroom-mission-card.accent-crimson { border-top: 3px solid var(--crimson); }
+.warroom-mission-card.accent-brass { border-top: 3px solid var(--brass); }
+
+.mission-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.mission-order-select {
+  background: var(--bg-obsidian);
+  border: 1px solid var(--border-strong);
+  color: var(--brass-bright);
+  border-radius: var(--radius-sm);
+  padding: 4px 8px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.warroom-mission-card h4 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  color: var(--sand);
+  line-height: 1.25;
+}
+
+.mission-planet-line {
+  font-size: 0.78rem;
+  color: var(--brass);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.mission-coverage-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 7px 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  font-size: 0.79rem;
+}
+
+.mission-assigned-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 28px;
+}
+
+.assigned-agent-tag {
+  background: rgba(79, 140, 164, 0.16);
+  border: 1px solid rgba(79, 140, 164, 0.45);
+  color: #a8ddf2;
+  padding: 3px 8px;
+  border-radius: 3px;
+  font-size: 0.75rem;
+}
+
+.mission-detail-block {
+  font-size: 0.82rem;
+  color: var(--sand-muted);
+  line-height: 1.48;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.mission-detail-block strong {
+  color: var(--sand);
+}
+
+/* Dispatch Grid by Player Role */
+.warroom-dispatch-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+  gap: 12px;
+}
+
+.dispatch-role-card {
+  background: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--brass);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.dispatch-agent-item {
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dispatch-agent-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 0.82rem;
+}
+
+.dispatch-btn-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.dispatch-btn {
+  background: var(--bg-obsidian);
+  border: 1px solid var(--border-subtle);
+  color: var(--sand-muted);
+  border-radius: 3px;
+  padding: 5px 4px;
+  font-size: 0.71rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: var(--transition);
+  text-align: center;
+}
+
+.dispatch-btn:hover {
+  border-color: var(--brass);
+  color: var(--sand);
+}
+
+.dispatch-btn.active-ix {
+  background: var(--spice-blue-soft);
+  border-color: var(--spice-blue);
+  color: #a8ddf2;
+  font-weight: 700;
+}
+
+.dispatch-btn.active-bela {
+  background: var(--crimson-soft);
+  border-color: var(--crimson);
+  color: #f4aca4;
+  font-weight: 700;
+}
+
+.dispatch-btn.active-richese {
+  background: rgba(201, 155, 73, 0.22);
+  border-color: var(--brass-bright);
+  color: var(--brass-bright);
+  font-weight: 700;
+}
+
+.dispatch-btn.active-corrino {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: var(--sand-muted);
+  color: var(--sand);
+  font-weight: 600;
+}
+
+/* Arc I Closure Seal Box */
+.arc-seal-box {
+  margin-top: 18px;
+  background: linear-gradient(135deg, rgba(201, 155, 73, 0.14), rgba(16, 13, 10, 0.96));
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: 16px 18px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+}
+
+.arc-seal-box.sealed {
+  border-color: var(--emerald-ally);
+  background: linear-gradient(135deg, rgba(93, 143, 104, 0.18), rgba(16, 13, 10, 0.96));
+}
