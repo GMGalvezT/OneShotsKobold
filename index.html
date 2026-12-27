@@ -1,919 +1,375 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pantalla del GM: Las Espinas del Rosal Delirante (M/M)</title>
-    <style>
-        :root {
-            --bg-color: #120f0f;
-            --panel-bg: #1c1616;
-            --accent-gold: #d4af37;
-            --accent-red: #8b0000;
-            --text-light: #f4f1ea;
-            --text-muted: #a9a095;
-            --border-color: #3a2e2e;
-            --clan-uni-color: #9b6bc4;
-            --clan-sco-color: #e54d4d;
-        }
-
-        body {
-            font-family: 'Georgia', 'Times New Roman', serif;
-            background-color: var(--bg-color);
-            color: var(--text-light);
-            margin: 0;
-            padding: 20px;
-            box-sizing: border-box;
-            background-image: radial-gradient(circle, #221818 0%, #120f0f 100%);
-            line-height: 1.5;
-        }
-
-        header {
-            text-align: center;
-            border-bottom: 2px solid var(--accent-gold);
-            padding-bottom: 15px;
-            margin-bottom: 25px;
-        }
-
-        header h1 {
-            font-family: 'Cinzel', 'Times New Roman', serif;
-            color: var(--accent-gold);
-            margin: 0;
-            font-size: 2.4rem;
-            letter-spacing: 2px;
-            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
-        }
-
-        header p {
-            font-style: italic;
-            color: var(--text-muted);
-            margin: 5px 0 0 0;
-        }
-
-        .grid-container {
-            display: grid;
-            grid-template-columns: 1fr 2.2fr;
-            gap: 20px;
-        }
-
-        @media (max-width: 1200px) {
-            .grid-container {
-                grid-template-columns: 1fr;
-            }
-        }
-
-        .panel {
-            background-color: var(--panel-bg);
-            border: 1px solid var(--border-color);
-            border-radius: 6px;
-            padding: 20px;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
-            position: relative;
-        }
-
-        .panel::before {
-            content: '';
-            position: absolute;
-            top: 4px; left: 4px; right: 4px; bottom: 4px;
-            border: 1px solid rgba(212, 175, 55, 0.12);
-            pointer-events: none;
-            border-radius: 4px;
-        }
-
-        .panel-title {
-            color: var(--accent-gold);
-            font-size: 1.4rem;
-            margin-top: 0;
-            margin-bottom: 15px;
-            border-bottom: 1px solid var(--accent-red);
-            padding-bottom: 5px;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            font-family: 'Cinzel', serif;
-        }
-
-        /* TRACKERS */
-        .tracker-container {
-            display: flex;
-            flex-direction: column;
-            gap: 20px;
-        }
-
-        .tracker {
-            background-color: rgba(0,0,0,0.3);
-            padding: 15px;
-            border-radius: 4px;
-            border-left: 4px solid var(--accent-red);
-        }
-
-        .tracker.gold-border {
-            border-left: 4px solid var(--accent-gold);
-        }
-
-        .tracker-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 10px;
-        }
-
-        .tracker-name {
-            font-weight: bold;
-            font-size: 1.05rem;
-        }
-
-        .tracker-value {
-            font-size: 1.8rem;
-            font-family: monospace;
-            color: var(--accent-gold);
-            font-weight: bold;
-        }
-
-        .tracker-controls {
-            display: flex;
-            gap: 10px;
-            margin-bottom: 10px;
-        }
-
-        .btn {
-            background-color: var(--accent-red);
-            color: var(--text-light);
-            border: 1px solid var(--accent-gold);
-            padding: 6px 15px;
-            font-family: 'Georgia', serif;
-            font-size: 0.95rem;
-            cursor: pointer;
-            border-radius: 3px;
-            transition: all 0.2s;
-        }
-
-        .btn:hover {
-            background-color: #a00000;
-            transform: scale(1.05);
-        }
-
-        .btn-gold {
-            background-color: #4a3c1c;
-            border-color: var(--accent-gold);
-        }
-        .btn-gold:hover {
-            background-color: #685324;
-        }
-
-        .tracker-warning {
-            font-size: 0.9rem;
-            font-style: italic;
-            color: var(--text-muted);
-            min-height: 40px;
-        }
-
-        /* TABS SYSTEM */
-        .tabs {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 5px;
-            margin-bottom: 20px;
-            border-bottom: 1px solid var(--border-color);
-        }
-
-        .tab-btn {
-            background-color: rgba(28, 22, 22, 0.6);
-            color: var(--text-muted);
-            border: 1px solid var(--border-color);
-            border-bottom: none;
-            padding: 10px 18px;
-            cursor: pointer;
-            font-family: 'Georgia', serif;
-            font-size: 0.95rem;
-            border-radius: 4px 4px 0 0;
-            transition: all 0.2s;
-        }
-
-        .tab-btn.active {
-            background-color: var(--panel-bg);
-            color: var(--accent-gold);
-            border-color: var(--border-color) var(--border-color) var(--panel-bg);
-            font-weight: bold;
-            position: relative;
-            z-index: 2;
-        }
-
-        .tab-content {
-            display: none;
-        }
-
-        .tab-content.active {
-            display: block;
-        }
-
-        /* ACCORDIONS FOR ADVENTURE TEXT */
-        .accordion {
-            background-color: rgba(0, 0, 0, 0.25);
-            color: var(--text-light);
-            cursor: pointer;
-            padding: 14px;
-            width: 100%;
-            border: 1px solid var(--border-color);
-            text-align: left;
-            outline: none;
-            font-size: 1.1rem;
-            transition: 0.4s;
-            font-family: 'Georgia', serif;
-            font-weight: bold;
-            margin-bottom: 5px;
-            border-radius: 4px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        .accordion.active, .accordion:hover {
-            background-color: rgba(139, 0, 0, 0.15);
-            border-color: var(--accent-gold);
-            color: var(--accent-gold);
-        }
-
-        .accordion::after {
-            content: '▼';
-            font-size: 0.8rem;
-            color: var(--text-muted);
-        }
-
-        .accordion.active::after {
-            content: '▲';
-            color: var(--accent-gold);
-        }
-
-        .acc-panel {
-            padding: 0 18px;
-            background-color: rgba(0, 0, 0, 0.1);
-            max-height: 0;
-            overflow: hidden;
-            transition: max-height 0.3s ease-out;
-            margin-bottom: 10px;
-            border-left: 2px solid var(--accent-red);
-        }
-
-        .acc-panel p {
-            font-size: 0.95rem;
-            color: #e4dec9;
-        }
-
-        /* CHARACTERS SELECTOR */
-        .char-selector {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 5px;
-            margin-bottom: 15px;
-        }
-
-        .char-pill {
-            padding: 6px 12px;
-            background-color: rgba(0, 0, 0, 0.3);
-            border: 1px solid var(--border-color);
-            border-radius: 20px;
-            cursor: pointer;
-            font-size: 0.85rem;
-            transition: all 0.2s;
-        }
-
-        .char-pill.uni { border-color: var(--clan-uni-color); color: #dfc8f2; }
-        .char-pill.sco { border-color: var(--clan-sco-color); color: #f2c8c8; }
-
-        .char-pill.active.uni { background-color: var(--clan-uni-color); color: #000; font-weight: bold; }
-        .char-pill.active.sco { background-color: var(--clan-sco-color); color: #fff; font-weight: bold; }
-
-        .char-card {
-            background-color: rgba(0,0,0,0.25);
-            border: 1px solid var(--border-color);
-            border-radius: 6px;
-            padding: 15px;
-            display: none;
-        }
-
-        .char-card.active {
-            display: block;
-        }
-
-        .char-header-line {
-            display: flex;
-            justify-content: space-between;
-            border-bottom: 1px solid var(--border-color);
-            padding-bottom: 5px;
-            margin-bottom: 10px;
-        }
-
-        .char-giri-ninjo {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 15px;
-            margin-bottom: 15px;
-        }
-
-        .gn-box {
-            background-color: rgba(0,0,0,0.2);
-            padding: 10px;
-            border-radius: 4px;
-            border-top: 3px solid var(--accent-red);
-        }
-
-        .gn-box.ninjo-box {
-            border-top: 3px solid var(--accent-gold);
-        }
-
-        .gn-title {
-            font-family: 'Cinzel', serif;
-            font-size: 0.9rem;
-            color: var(--accent-gold);
-            margin-bottom: 5px;
-            text-transform: uppercase;
-        }
-
-        /* ATMOSPHERE TEXTS */
-        .quote-box {
-            background-color: rgba(0,0,0,0.4);
-            border: 1px dashed var(--accent-gold);
-            padding: 15px;
-            border-radius: 4px;
-            margin-top: 15px;
-            min-height: 80px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-style: italic;
-            text-align: center;
-            color: #ffeed3;
-        }
-
-        /* DUEL CALCULATOR / STEPS */
-        .duel-step {
-            background-color: rgba(0,0,0,0.2);
-            padding: 12px;
-            border-radius: 4px;
-            margin-bottom: 12px;
-            border-left: 2px solid var(--accent-gold);
-        }
-
-        .duel-step h4 {
-            margin: 0 0 5px 0;
-            color: var(--accent-gold);
-            font-family: 'Cinzel', serif;
-            font-size: 1rem;
-        }
-
-        .duel-step ul {
-            margin: 5px 0 0 0;
-            padding-left: 20px;
-        }
-
-        .duel-step li {
-            margin-bottom: 4px;
-            font-size: 0.9rem;
-        }
-
-        .note-box {
-            background-color: rgba(139, 0, 0, 0.05);
-            border-left: 3px solid var(--accent-red);
-            padding: 10px 15px;
-            margin: 15px 0;
-            font-style: italic;
-        }
-        
-        .accent-text {
-            color: var(--accent-gold);
-            font-weight: bold;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dune 80 A.G. — Pantalla del Master | Yihad Butleriana</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%23120e0a' stroke='%23c99b49' stroke-width='3'/%3E%3Cpolygon points='32,8 38,26 56,32 38,38 32,56 26,38 8,32 26,26' fill='%23c99b49'/%3E%3C/svg%3E">
+  <meta name="description" content="Guía interactiva para el Director de Juego de la campaña de Dune: Aventuras en el Imperio situada en la Era de la Yihad Butleriana (80 A.G.). Incluye mapa galáctico, tablero Arquitecto/Agentes y conflicto de espionaje.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Crimson+Pro:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 
-    <header>
-        <h1>LAS ESPINAS DEL ROSAL DELIRANTE</h1>
-        <p>Asistente Interactivo — Edición del Destino Trágico (M/M) — L5R 4ª Edición</p>
-    </header>
-
-    <div class="grid-container">
-        
-        <!-- COLUMNA IZQUIERDA: CONTADORES Y AMBIENTE -->
-        <div class="tracker-container">
-            
-            <div class="panel">
-                <h2 class="panel-title">Estado de la Tregua</h2>
-                
-                <div class="tracker-container">
-                    <!-- SOSPECHA -->
-                    <div class="tracker gold-border">
-                        <div class="tracker-header">
-                            <span class="tracker-name">Sospecha del Secreto (Giri vs Ninjo)</span>
-                            <span id="sospecha-val" class="tracker-value">0</span>
-                        </div>
-                        <div class="tracker-controls">
-                            <button class="btn btn-gold" onclick="adjustValue('sospecha', -1)">- 1</button>
-                            <button class="btn btn-gold" onclick="adjustValue('sospecha', 1)">+ 1</button>
-                        </div>
-                        <div id="sospecha-warning" class="tracker-warning">Las miradas se cruzan. Nadie sospecha de los herederos aún. El secreto está a salvo bajo el velo del decoro.</div>
-                    </div>
-
-                    <!-- TENSIÓN DEL OASIS -->
-                    <div class="tracker">
-                        <div class="tracker-header">
-                            <span class="tracker-name">Tensión Militar del Oasis</span>
-                            <span id="tension-val" class="tracker-value">0</span>
-                        </div>
-                        <div class="tracker-controls">
-                            <button class="btn" onclick="adjustValue('tension', -1)">- 1</button>
-                            <button class="btn" onclick="adjustValue('tension', 1)">+ 1</button>
-                        </div>
-                        <div id="tension-warning" class="tracker-warning">Las piras funerarias se enfrían. Una tensa calma domina el Oasis del Loto de Fuego. Se respeta la tregua de sangre.</div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- ATMOSFERA / GENERADOR LÍRICO -->
-            <div class="panel">
-                <h2 class="panel-title">El Clamor de las Espinas</h2>
-                <p style="font-size: 0.9rem; color: var(--text-muted);">Haz clic para generar un susurro lírico o una descripción dramática para tus jugadores:</p>
-                <div style="display: flex; flex-direction: column; gap: 8px;">
-                    <button class="btn btn-gold" onclick="generateQuote('amor')">El Delirio de los Amantes</button>
-                    <button class="btn" onclick="generateQuote('tragedia')">El Dolor del Acero</button>
-                    <button class="btn btn-gold" onclick="generateQuote('desierto')">El Viento de las Arenas</button>
-                </div>
-                <div id="quote-display" class="quote-box">
-                    "Yo buscaba en tu cariño un amor que no he tenido... Se me escapa de las manos tu rosal que es mi delirio..."
-                </div>
-            </div>
-
+  <!-- CABECERA IMPERIAL -->
+  <header class="imperial-header">
+    <div class="header-inner">
+      <div class="brand-block">
+        <!-- Astrolabio Imperial SVG -->
+        <svg class="imperial-sigil" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <circle cx="32" cy="32" r="29" stroke="#c99b49" stroke-width="1.4" stroke-opacity="0.7"/>
+          <circle cx="32" cy="32" r="21" stroke="#c99b49" stroke-width="1" stroke-dasharray="3 3" stroke-opacity="0.6"/>
+          <polygon points="32,6 37,27 58,32 37,37 32,58 27,37 6,32 27,27" stroke="#e0b86b" stroke-width="1.3" fill="rgba(201,155,73,0.12)"/>
+          <circle cx="32" cy="32" r="5" fill="#c99b49"/>
+        </svg>
+        <div>
+          <div class="era-kicker" id="campaign-era">80 A.G. · ERA DE LA YIHAD BUTLERIANA · DUNE 2D20</div>
+          <h1 id="campaign-title">CENIZAS DEL CORREDOR IMPERIAL</h1>
+          <p class="header-subtitle" id="campaign-subtitle">Pantalla del Director de Juego — Campaña de 3 Arcos · Modo Arquitecto + 3 Agentes</p>
         </div>
+      </div>
 
-        <!-- COLUMNA DERECHA: PESTAÑAS (AVENTURA COMPLETA, PERSONAJES DETALLADOS, REGLAS, DUELOS) -->
-        <div class="panel">
-            <div class="tabs">
-                <button class="tab-btn active" onclick="switchTab('tab-manual')">Manual de Campaña</button>
-                <button class="tab-btn" onclick="switchTab('tab-personajes')">Fichas de Samuráis</button>
-                <button class="tab-btn" onclick="switchTab('tab-reglas')">Guía de Reglas</button>
-                <button class="tab-btn" onclick="switchTab('tab-duelo')">Duelo (Iaijutsu)</button>
-            </div>
-
-            <!-- CONTENIDO PESTAÑA: MANUAL DE CAMPAÑA (CON ACORDEONES) -->
-            <div id="tab-manual" class="tab-content active">
-                <p style="color: var(--text-muted); font-style: italic; margin-bottom: 15px;">
-                    "Lejos estaba de pensar que serías mi penitencia... Cuánto tiempo he de llorar... Tiene espinas el rosal y mi alma está llorando."
-                </p>
-
-                <button class="accordion">Introducción y Contexto M/M</button>
-                <div class="acc-panel">
-                    <p>En las áridas y despiadadas fronteras occidentales de Rokugan, donde las arenas del desierto chocan contra las estepas del viento, se gesta una tragedia de proporciones legendarias. <strong>"Las Espinas del Rosal Delirante"</strong> presenta una historia de <strong>amor homosexual prohibido y trágico</strong> entre dos jóvenes herederos samuráis masculinos.</p>
-                    <p>En Rokugan, el deber (<span class="accent-text">Giri</span>) es el acero inflexible que sostiene el Imperio Celestial, mientras que el deseo personal (<span class="accent-text">Ninjo</span>) es el rosal oculto que florece a pesar de las heladas. En este rígido sistema de castas, donde el matrimonio es una herramienta puramente política y la continuación del linaje es un deber sagrado e ineludible, su amor representa el desafío definitivo al orden social.</p>
-                </div>
-
-                <button class="accordion">La Guerra de la Arena Roja (La Premisa)</button>
-                <div class="acc-panel">
-                    <p>Durante generaciones, el <strong>Clan Unicornio</strong> y el <strong>Clan Escorpión</strong> han disputado el control de la ruta comercial "La Flor del Desierto", un paso vital a través del Desierto de la Arena Roja.</p>
-                    <p><strong>El Incidente Reciente:</strong> Hace apenas tres días, los dos anteriores líderes masculinos—el impulsivo señor de la guerra <strong>Moto Tsubodai</strong> (Unicornio) y el astuto comandante <strong>Bayushi Tetsuya</strong> (Escorpión)—se batieron en un duelo a muerte. Ambos perecieron bajo el filo del acero rival.</p>
-                    <p><strong>Los Nuevos Regentes:</strong> La muerte de los daimyos ha obligado a sus jóvenes herederos masculinos a asumir el control inmediato de la guerra: <strong>Shinjo Jun-pei</strong> asume el liderazgo del Unicornio, y <strong>Bayushi Shunsuke</strong> asume la regencia del Escorpión.</p>
-                    <div class="note-box">
-                        <strong>El Delirio Oculto:</strong> Detrás de la fachada de odio ancestral, Jun-pei y Shunsuke guardan un secreto desgarrador. Durante una delegación de paz provisional celebrada un año atrás en la "Ciudad de las Mentiras" (Ryoko Owari Toshi), los jóvenes herederos se conocieron y se enamoraron profundamente. Su romance desafía la lealtad absoluta a sus clanes y rompe con las rígidas expectativas de la corte imperial, donde dos hombres de alto rango jamás podrían consumar su amor públicamente.
-                    </div>
-                </div>
-
-                <button class="accordion">Acto I: Las Espinas de la Guerra</button>
-                <div class="acc-panel">
-                    <p>La aventura comienza <em>In Media Res</em> en el <strong>Oasis del Loto de Fuego</strong>, un santuario neutral en el desierto donde ambas delegaciones se han reunido bajo una tregua temporal.</p>
-                    <p><strong>1. La Pira de las Cenizas:</strong> Los PJ presencian el final de los ritos funerarios de cremación imperial de los daimyos caídos. El dolor es palpable. Las cenizas vuelan sobre el oasis mientras los nuevos jóvenes regentes, Jun-pei y Shunsuke, asumen formalmente sus cargos ante sus respectivos clanes.</p>
-                    <p><strong>2. La Cena del Protocolo Espinoso:</strong> Se celebra una cena formal de negociación. La tensión militar y comercial es asfixiante. Los PJ deben realizar tiradas de <span class="accent-text">Etiqueta (Conversación) / Consciencia</span> para mantener el decoro.</p>
-                    <p><strong>3. Pistas del Rosal:</strong> Durante el Acto I, un PJ atento o investigador puede descubrir pistas sutiles del romance prohibido:</p>
-                    <ul>
-                        <li><strong>La Carta en Papel de Arroz:</strong> Escondida en una manga de seda o caída cerca del estanque del oasis, hay una carta perfumada con esencia de loto de Ryoko Owari. El texto, escrito con caligrafía de Shunsuke, susurra la letra de la canción: <em>“Lejos estaba de pensar que serías mi penitencia... Cuánto tiempo he de llorar... Tiene espinas el rosal y mi alma está llorando.”</em> Tirada de <span class="accent-text">Investigación (Notar) / Percepción (ND 15)</span>.</li>
-                        <li><strong>El Broche de la Pasión:</strong> Shunsuke lleva un broche de jade tallado como un rosal espinoso con incrustaciones de obsidiana, idéntico al que Jun-pei guarda celosamente oculto en su <em>obi</em>.</li>
-                        <li><strong>Miradas que Sangran:</strong> Una tirada contrapuesta de <span class="accent-text">Investigación / Percepción</span> contra <span class="accent-text">Sinceridad / Voluntad</span> de los herederos revela que su hostilidad mutua es una máscara de puro sufrimiento psicológico (<em>On</em>).</li>
-                    </ul>
-                </div>
-
-                <button class="accordion">Acto II: El Rosal Secreto</button>
-                <div class="acc-panel">
-                    <p>La tregua pende de un hilo. A medianoche, se reporta que un mensajero clave ha desaparecido o que las reservas de agua del oasis han sufrido un intento de sabotaje. Mientras los PJ investigan en la oscuridad del desierto, son guiados involuntariamente hacia el corazón del oasis.</p>
-                    <p><strong>El Descubrimiento:</strong> En una arboleda oculta de espinos del desierto que florecen con raras rosas de arena, los PJ descubren a <strong>Jun-pei</strong> y <strong>Shunsuke</strong> abrazados, llorando en silencio bajo la luz de la luna llena, uniendo sus frentes en un juramento de desesperación.</p>
-                    <p><strong>El Dilema Moral (Giri vs. Ninjo):</strong> Al verse descubiertos, los amantes no desenvainan sus espadas. En su lugar, se arrodilan juntos en la arena y suplican el silencio de los PJ.</p>
-                    <ul>
-                        <li><strong>Jun-pei apela a la Compasión (Jin):</strong> <em>"Nuestros padres murieron odiándose, pero nuestro amor es lo único real en este desierto maldito. Sé que nuestro deber nos exige casarnos con mujeres de nuestras cortes y procrear herederos... pero mi alma solo le pertenece a él. Os lo ruego, ayudadnos."</em></li>
-                        <li><strong>Shunsuke apela al Deber Verdadero (Chugo):</strong> <em>"Si los clanes se enteran, nos ejecutarán por deshonra y estallará una masacre que consumirá a todos los soldados aquí presentes. Revelar esto solo traerá muerte deshonrosa."</em></li>
-                    </ul>
-                    <p><strong>Mecánicas de Intriga y Conflicto Social:</strong></p>
-                    <ul>
-                        <li><strong>Tirada de Resistencia Emocional:</strong> Tirada de <span class="accent-text">Voluntad (ND 20)</span>. Los PJ añaden su rango de <em>Honor</em> a la tirada para resistir la manipulación de la escena. Aquellos que fallen sufren la condición de <em>Fatigado</em> debido a la profunda disonancia cognitiva.</li>
-                    </ul>
-                </div>
-
-                <button class="accordion">Acto III - Final 1: La Fuga y la Traición (Amor)</button>
-                <div class="acc-panel">
-                    <p>Los PJ deciden que el amor debe triunfar sobre el deber de los clanes. Diseñan un plan encubierto extremo para fingir la muerte de ambos regentes durante el inminente caos de la batalla.</p>
-                    <p><strong>Mecánicas:</strong></p>
-                    <ul>
-                        <li><strong>Fingir el Sacrificio:</strong> Orquestar una escena de combate falsa. Requiere una tirada de <span class="accent-text">Actuación (Teatro) / Carisma</span> o <span class="accent-text">Sinceridad (Engaño) / Consciencia</span> contra la <em>Investigación (Interrogación) / Percepción</em> de los oficiales (ND 25).</li>
-                        <li><strong>El Escape en la Tormenta:</strong> Los amantes escapan en secreto. Los PJ Unicornio deben facilitar los caballos. Se requiere una tirada de <span class="accent-text">Equitación / Reflejos (ND 20)</span> bajo una tormenta de arena invocada por los shugenjas.</li>
-                        <li><strong>Consecuencias:</strong> Los herederos huyen juntos hacia las Tierras Quemadas como amantes <em>ronin</em> sin nombre, sin clanes, libres de las ataduras imperiales. Los PJ ganan la desventaja secreta <em>Enemigo Desconocido</em> pero aumentan su <span class="accent-text">Honor en +1.0</span>.</li>
-                    </ul>
-                </div>
-
-                <button class="accordion">Acto III - Final 2: Victoria de un Bando (Tragedia)</button>
-                <div class="acc-panel">
-                    <p>La tregua se rompe violentamente. Para evitar una masacre mutua masiva, se acuerda resolver el conflicto mediante un <strong>Duelo de Iaijutsu a Muerte</strong> entre los dos jóvenes amantes (o sus campeones designados entre los PJ).</p>
-                    <p><strong>El Deber del Kaishakunin:</strong> El heredero del bando perdedor cae mortalmente herido. Para evitar una agonía deshonrosa y limpiar el nombre de su familia, el amante sobreviviente debe actuar personalmente como su <strong>Kaishakunin</strong> (el segundo encargado de decapitar al moribundo para ahorrarle el dolor).</p>
-                    <ul>
-                        <li><strong>Mecánica Crucial:</strong> El amante sobreviviente debe realizar una tirada de <span class="accent-text">Kenjutsu / Agilidad (ND 20)</span> para asestar un golpe limpio y compasivo. Si falla por más de 5, el golpe es imperfecto, causando una pérdida masiva de <em>Honor</em> (-2.0) por el horror de la escena.</li>
-                        <li>El sobreviviente adquiere de inmediato la desventaja permanente <strong>Amor Perdido (Lost Love)</strong>, aumentando todos sus ND de tiradas en +5 permanentemente debido a la melancolía del delirio truncado.</li>
-                    </ul>
-                </div>
-
-                <button class="accordion">Acto III - Final 3: Traición Política (Condena)</button>
-                <div class="acc-panel">
-                    <p>Los PJ deciden que el honor de sus clanes y sus carreras políticas están por encima de cualquier romance. Revelan el secreto de los amantes a los consejeros radicales del oasis (Moto Hideaki y Soshi Kaelen).</p>
-                    <p><strong>El Desenlace Sangriento:</strong></p>
-                    <ul>
-                        <li><strong>Arresto de los Herederos:</strong> Los amantes masculinos son despojados inmediatamente de su daisho, acusados del pecado del Deseo y de traicionar los mandatos dinásticos. Son encadenados bajo las miradas de asco e ira de sus antiguos súbditos. Son ejecutados y sus nombres borrados.</li>
-                        <li><strong>La Batalla de Masas:</strong> El oasis se convierte en una carnicería total. Los PJ deben realizar tiradas en la <strong>Tabla de Batalla de Masas</strong> utilizando <span class="accent-text">Batalla / Percepción</span>.</li>
-                    </ul>
-                </div>
-            </div>
-
-            <!-- CONTENIDO PESTAÑA: PERSONAJES (DETALLADOS E INTERACTIVOS) -->
-            <div id="tab-personajes" class="tab-content">
-                <p style="color: var(--text-muted); margin-bottom: 15px;">Selecciona un personaje para ver su ficha técnica completa y sus conexiones dramáticas:</p>
-                
-                <div class="char-selector">
-                    <button class="char-pill uni active" onclick="showChar('char-junpei')">Jun-pei</button>
-                    <button class="char-pill uni" onclick="showChar('char-hideaki')">Hideaki</button>
-                    <button class="char-pill uni" onclick="showChar('char-ayumi')">Ayumi</button>
-                    <button class="char-pill uni" onclick="showChar('char-masao')">Masao</button>
-                    <button class="char-pill sco" onclick="showChar('char-shunsuke')">Shunsuke</button>
-                    <button class="char-pill sco" onclick="showChar('char-kaelen')">Kaelen</button>
-                    <button class="char-pill sco" onclick="showChar('char-katsuro')">Katsuro</button>
-                    <button class="char-pill sco" onclick="showChar('char-kazue')">Kazue</button>
-                </div>
-
-                <!-- JUN-PEI -->
-                <div id="char-junpei" class="char-card active">
-                    <div class="char-header-line">
-                        <h3 style="color: var(--clan-uni-color); margin: 0;">Shinjo Jun-pei — El Heredero Atormentado</h3>
-                        <span>Clan Unicornio • Familia Shinjo • Bushi Rango 1</span>
-                    </div>
-                    <p><strong>Rol en el Grupo:</strong> Líder militar del Unicornio (Bushi).</p>
-                    <div class="char-giri-ninjo">
-                        <div class="gn-box">
-                            <div class="gn-title">Giri (Deber)</div>
-                            Vengar la muerte de su padre, Moto Tsubodai, y aplastar la resistencia del Clan Escorpión en el paso de la Flor del Desierto.
-                        </div>
-                        <div class="gn-box ninjo-box">
-                            <div class="gn-title">Ninjo (Deseo)</div>
-                            Consumar su amor prohibido con Bayushi Shunsuke y encontrar una forma de escapar juntos de la espiral de violencia y de las opresivas expectativas dinásticas que le exigen contraer un matrimonio concertado para asegurar la descendencia de su línea familiar.
-                        </div>
-                    </div>
-                    <p><strong>Vínculos y Sospechas:</strong> Sospecha que su consejero principal, Moto Hideaki, busca sabotear las negociaciones para usurpar el mando militar del desierto.</p>
-                    <p><strong>Mecánicas Temáticas:</strong></p>
-                    <ul>
-                        <li><strong>Ventaja: Amor Verdadero (True Love - Bayushi Shunsuke).</strong> Debe gastar un punto de Vacío si decide actuar en contra de Shunsuke o su clan en combate.</li>
-                        <li><strong>Desventaja: Ansiedad (Anxiety).</strong> Incrementa el ND de todas sus tiradas de Etiqueta en +5 cuando Shunsuke está presente en la misma habitación.</li>
-                    </ul>
-                </div>
-
-                <!-- HIDEAKI -->
-                <div id="char-hideaki" class="char-card">
-                    <div class="char-header-line">
-                        <h3 style="color: var(--clan-uni-color); margin: 0;">Moto Hideaki — El Halcón de la Guerra</h3>
-                        <span>Clan Unicornio • Familia Moto • Bushi Rango 1</span>
-                    </div>
-                    <p><strong>Rol en el Grupo:</strong> Consejero táctico y guerrero de caballería pesada (Bushi).</p>
-                    <div class="char-giri-ninjo">
-                        <div class="gn-box">
-                            <div class="gn-title">Giri (Deber)</div>
-                            Aniquilar al Clan Escorpión sin piedad. Considera que cualquier tregua es una debilidad inaceptable que insulta la memoria de Moto Tsubodai.
-                        </div>
-                        <div class="gn-box ninjo-box">
-                            <div class="gn-title">Ninjo (Deseo)</div>
-                            Reclamar la gloria militar absoluta en el desierto y asegurar que la línea de la familia Moto domine las decisiones del clan en la frontera.
-                        </div>
-                    </div>
-                    <p><strong>Vínculos y Sospechas:</strong> Desconfía profundamente de Jun-pei, a quien considera demasiado blando y carente de la furia de su difunto padre para liderar una campaña militar real en las arenas.</p>
-                    <p><strong>Mecánicas Temáticas:</strong></p>
-                    <ul>
-                        <li><strong>Ventaja: Corazón de Venganza (Heart of Vengeance - Clan Escorpión).</strong> Obtiene un bono de +1k1 en todas las tiradas de confrontación o combate contra miembros del Clan Escorpión.</li>
-                        <li><strong>Desventaja: Exceso de Confianza (Overconfident).</strong> Debe superar una tirada de Percepción (ND 20) para retirarse de un enfrentamiento, incluso si las fuerzas enemigas lo superan masivamente.</li>
-                    </ul>
-                </div>
-
-                <!-- AYUMI -->
-                <div id="char-ayumi" class="char-card">
-                    <div class="char-header-line">
-                        <h3 style="color: var(--clan-uni-color); margin: 0;">Iuchi Ayumi — La Voz de las Arenas</h3>
-                        <span>Clan Unicornio • Familia Iuchi • Shugenja Rango 1</span>
-                    </div>
-                    <p><strong>Rol en el Grupo:</strong> Consejera espiritual y mística del viento (Shugenja).</p>
-                    <div class="char-giri-ninjo">
-                        <div class="gn-box">
-                            <div class="gn-title">Giri (Deber)</div>
-                            Invocar a los kami de los vientos para proteger las líneas de suministro del Unicornio y purificar las aguas del oasis.
-                        </div>
-                        <div class="gn-box ninjo-box">
-                            <div class="gn-title">Ninjo (Deseo)</div>
-                            Encontrar el equilibrio y la armonía espiritual en el desierto; cree que la guerra es una aberración que enfurece a los espíritus de la tierra.
-                        </div>
-                    </div>
-                    <p><strong>Vínculos y Sospechas:</strong> Siente una profunda conexión khármica con el shugenja rival, Yogo Katsuro, a pesar de pertenecer a clanes enemigos. Conoce el secreto de Jun-pei tras verlo rezar con culpa ante los kami del viento.</p>
-                    <p><strong>Mecánicas Temáticas:</strong></p>
-                    <ul>
-                        <li><strong>Ventaja: Amigo de los Elementos (Friendly Kami - Aire).</strong> Obtiene un aumento libre en todos los conjuros de la escuela de Aire.</li>
-                        <li><strong>Desventaja: Duda (Doubt - Batalla).</strong> Cada vez que realiza una tirada de Batalla, debe declarar un aumento que no le otorga ningún beneficio práctico debido a su dilema moral con la guerra.</li>
-                    </ul>
-                </div>
-
-                <!-- MASAO -->
-                <div id="char-masao" class="char-card">
-                    <div class="char-header-line">
-                        <h3 style="color: var(--clan-uni-color); margin: 0;">Ide Masao — El Heraldo de la Paz</h3>
-                        <span>Clan Unicornio • Familia Ide • Cortesano Rango 1</span>
-                    </div>
-                    <p><strong>Rol en el Grupo:</strong> Diplomático y negociador principal (Cortesano).</p>
-                    <div class="char-giri-ninjo">
-                        <div class="gn-box">
-                            <div class="gn-title">Giri (Deber)</div>
-                            Forjar un tratado de tregua comercial que asegure el tránsito de seda del Unicornio sin ceder territorio clave al Escorpión.
-                        </div>
-                        <div class="gn-box ninjo-box">
-                            <div class="gn-title">Ninjo (Deseo)</div>
-                            Evitar la destrucción de Jun-pei; lo conoció desde niño y lo considera como a su propio hijo. Desea protegerlo de las garras de la corte y del trágico destino al que se enfrenta por su preferencia amorosa.
-                        </div>
-                    </div>
-                    <p><strong>Vínculos y Sospechas:</strong> Mantiene una rivalidad cortés pero despiadada con la cortesana Bayushi Kazue en la mesa de negociaciones.</p>
-                    <p><strong>Mecánicas Temáticas:</strong></p>
-                    <ul>
-                        <li><strong>Técnica de Escuela: El Corazón Habla.</strong> Si actúa con absoluta honestidad en sus palabras, sus oponentes sufren una penalización de +5 a su ND para detectar intenciones o mentiras.</li>
-                        <li><strong>Desventaja: Compromiso Amargo (Bitter Betrothal).</strong> Atado a un matrimonio político infeliz en las tierras centrales, lo que le genera una profunda melancolía que proyecta en Jun-pei.</li>
-                    </ul>
-                </div>
-
-                <!-- SHUNSUKE -->
-                <div id="char-shunsuke" class="char-card">
-                    <div class="char-header-line">
-                        <h3 style="color: var(--clan-sco-color); margin: 0;">Bayushi Shunsuke — El Regente de las Mentiras</h3>
-                        <span>Clan Escorpión • Familia Bayushi • Cortesano / Duelista Rango 1</span>
-                    </div>
-                    <p><strong>Rol en el Grupo:</strong> Líder político del Escorpión (Cortesano / Duelista de Esgrima Tangen).</p>
-                    <div class="char-giri-ninjo">
-                        <div class="gn-box">
-                            <div class="gn-title">Giri (Deber)</div>
-                            Proteger los secretos de su clan, asegurar la ruta de la amapola y forzar al Unicornio a una tregua humillante que vengue la muerte de su padre, Bayushi Tetsuya.
-                        </div>
-                        <div class="gn-box ninjo-box">
-                            <div class="gn-title">Ninjo (Deseo)</div>
-                            Su obsesión delirante por Shinjo Jun-pei, por quien estaría dispuesto a quemar sus propios registros familiares e incurrir en la deshonra absoluta de su linaje si pudieran huir juntos.
-                        </div>
-                    </div>
-                    <p><strong>Vínculos y Sospechas:</strong> Teme que el shinobi Soshi Kaelen descubra su correspondencia secreta con Jun-pei.</p>
-                    <p><strong>Mecánicas Temáticas:</strong></p>
-                    <ul>
-                        <li><strong>Ventaja: Amor Verdadero (True Love - Shinjo Jun-pei).</strong> Sus tiradas de persuasión o empatía ganan +1k1 cuando actúa para proteger la vida de Jun-pei.</li>
-                        <li><strong>Desventaja: Maldición de la Familia Yogo (Yogo Curse).</strong> El destino ha decretado que traicionará irreparablemente a la persona que más ama.</li>
-                    </ul>
-                </div>
-
-                <!-- KAELEN -->
-                <div id="char-kaelen" class="char-card">
-                    <div class="char-header-line">
-                        <h3 style="color: var(--clan-sco-color); margin: 0;">Soshi Kaelen — La Espina Silenciosa</h3>
-                        <span>Clan Escorpión • Familia Soshi • Infiltrado Shosuro Rango 1</span>
-                    </div>
-                    <p><strong>Rol en el Grupo:</strong> Espía, asesino y ejecutor de las sombras (Shinobi).</p>
-                    <div class="char-giri-ninjo">
-                        <div class="gn-box">
-                            <div class="gn-title">Giri (Deber)</div>
-                            Vigilar a Shunsuke por orden secreta de los ancianos del clan y eliminar físicamente a cualquier miembro del Unicornio que amenace el monopolio comercial.
-                        </div>
-                        <div class="gn-box ninjo-box">
-                            <div class="gn-title">Ninjo (Deseo)</div>
-                            Oculta un amor platónico, obsesivo y desesperado por su señor Bayushi Shunsuke. Desea que olvide al "bárbaro del Unicornio" y regrese al camino del deber.
-                        </div>
-                    </div>
-                    <p><strong>Vínculos y Sospechas:</strong> Vigila cada paso de Shunsuke y odia en secreto a Shinjo Jun-pei con la intensidad de mil espinas.</p>
-                    <p><strong>Mecánicas Temáticas:</strong></p>
-                    <ul>
-                        <li><strong>Ventaja: Amor Secreto (Secret Love - Bayushi Shunsuke).</strong> Obtiene +1k1 en tiradas de Sigilo o Alerta cuando está actuando directamente para proteger la vida de Shunsuke.</li>
-                        <li><strong>Desventaja: Celos Obsesivos (Jealousy - Shinjo Jun-pei).</strong> Si ve a Shunsuke interactuar de manera íntima con Jun-pei, el ND de sus tiradas sociales se incrementa en +5.</li>
-                    </ul>
-                </div>
-
-                <!-- KATSURO -->
-                <div id="char-katsuro" class="char-card">
-                    <div class="char-header-line">
-                        <h3 style="color: var(--clan-sco-color); margin: 0;">Yogo Katsuro — El Sacerdote de la Ceniza</h3>
-                        <span>Clan Escorpión • Familia Yogo • Shugenja Rango 1</span>
-                    </div>
-                    <p><strong>Rol en el Grupo:</strong> Místico de los sellos de fuego y ceniza (Shugenja).</p>
-                    <div class="char-giri-ninjo">
-                        <div class="gn-box">
-                            <div class="gn-title">Giri (Deber)</div>
-                            Mantener los límites de protección del campamento Escorpión y asegurar que la tregua del oasis no sea rota por fuerzas externas o kami hostiles.
-                        </div>
-                        <div class="gn-box ninjo-box">
-                            <div class="gn-title">Ninjo (Deseo)</div>
-                            Romper la terrible maldición de su linaje; anhela encontrar una verdad espiritual que trascienda las mentiras y maquinaciones políticas de su clan.
-                        </div>
-                    </div>
-                    <p><strong>Vínculos y Sospechas:</strong> Encuentra paz únicamente en las conversaciones teológicas que mantiene al amanecer en el oasis con Iuchi Ayumi.</p>
-                    <p><strong>Mecánicas Temáticas:</strong></p>
-                    <ul>
-                        <li><strong>Ventaja: Voluntad de Hierro (Will of Stone).</strong> Obtiene un bono de +3k0 en cualquier tirada para resistir la manipulación mental, mentiras o tentaciones de deseo.</li>
-                        <li><strong>Desventaja: Maldición de Lord Moon (Lord Moon's Curse).</strong> Bajo la luz de la luna llena, Katsuro debe superar una tirada de Voluntad (ND 15) para evitar caer en un trance de melancolía destructiva.</li>
-                    </ul>
-                </div>
-
-                <!-- KAZUE -->
-                <div id="char-kazue" class="char-card">
-                    <div class="char-header-line">
-                        <h3 style="color: var(--clan-sco-color); margin: 0;">Bayushi Kazue — La Tejedora de Veneno</h3>
-                        <span>Clan Escorpión • Familia Bayushi • Cortesano Rango 1</span>
-                    </div>
-                    <p><strong>Rol en el Grupo:</strong> Negociadora política e intrigante de la corte (Cortesana).</p>
-                    <div class="char-giri-ninjo">
-                        <div class="gn-box">
-                            <div class="gn-title">Giri (Deber)</div>
-                            Chantajear, manipular y fragmentar la voluntad de la delegación Unicornio mediante el descubrimiento y explotación de sus secretos personales.
-                        </div>
-                        <div class="gn-box ninjo-box">
-                            <div class="gn-title">Ninjo (Deseo)</div>
-                            Proteger el legado de la familia Bayushi; ve a Shunsuke como el hijo talentoso pero descarrilado que debe ser guiado a la grandeza, costase lo que costase.
-                        </div>
-                    </div>
-                    <p><strong>Vínculos y Sospechas:</strong> Mantiene un duelo retórico diario con Ide Masao, utilizando chismes calculados para desestabilizar su pacífica fachada.</p>
-                    <p><strong>Mecánicas Temáticas:</strong></p>
-                    <ul>
-                        <li><strong>Técnica de Escuela: Los Secretos son Marcas de Nacimiento.</strong> Al conversar con alguien durante unos minutos, puede realizar una tirada enfrentada de Investigación / Consciencia para descubrir una desventaja social o mental del objetivo.</li>
-                        <li><strong>Desventaja: Insensible (Insensitive).</strong> Su absoluta frialdad emocional hace que deba gastar un punto de Vacío para arriesgar su vida por cualquier personaje que no sea Shunsuke.</li>
-                    </ul>
-                </div>
-            </div>
-
-            <!-- CONTENIDO PESTAÑA: GUÍA DE REGLAS BÁSICAS -->
-            <div id="tab-reglas" class="tab-content">
-                <h3 style="color: var(--accent-gold); margin-top:0;">El Camino del Samurái: Reglas Rápidas</h3>
-                
-                <div class="duel-step">
-                    <h4>1. El Sistema Roll &amp; Keep (Tirar y Guardar)</h4>
-                    <p>Las tiradas de L5R se expresan como <strong>XkY</strong> (Tirar X dados de 10 caras, Guardar Y dados). Generalmente:</p>
-                    <p style="padding-left: 10px; border-left: 2px solid var(--accent-red);"><strong>Dados a Tirar (X):</strong> Habilidad + Atributo asociado.<br><strong>Dados a Guardar (Y):</strong> El Atributo asociado.</p>
-                </div>
-
-                <div class="duel-step">
-                    <h4>2. Dieces Explosivos</h4>
-                    <p>Cualquier dado guardado que obtenga un <strong>10 natural se vuelve a tirar y se suma</strong> al resultado. Si vuelve a salir un 10, ¡explota de nuevo! No hay límite para la gloria o la tragedia en las tiradas.</p>
-                </div>
-
-                <div class="duel-step">
-                    <h4>3. Aumentos (Raises)</h4>
-                    <p>Los jugadores pueden asumir riesgos declarando <strong>Aumentos voluntariamente antes de tirar</strong>. Cada aumento suma <strong>+5 al ND</strong> (Número de Dificultad) de la tirada. Si superas el nuevo ND, logras proezas narrativas (como golpear en puntos débiles o persuadir con mayor profundidad). Si fallas el nuevo ND, la acción falla por completo.</p>
-                </div>
-
-                <div class="duel-step">
-                    <h4>4. Puntos de Vacío (Void Points)</h4>
-                    <p>Representan el centro espiritual del samurái. Un personaje puede gastar un punto de Vacío por asalto para:</p>
-                    <ul>
-                        <li>Sumar <strong>+1k1</strong> a cualquier tirada de Habilidad, Atributo o Daño.</li>
-                        <li>Aumentar temporalmente su ND de Armadura en <strong>+10</strong> por un asalto.</li>
-                        <li>Reducir el daño recibido de un golpe en <strong>10 puntos</strong> (mínimo de 1 punto de daño).</li>
-                    </ul>
-                </div>
-
-                <div class="duel-step">
-                    <h4>5. Mantener la Máscara (On / Reputación)</h4>
-                    <p>Ocultar el dolor, las lágrimas o el romance prohibido (el <strong>Ninjo</strong>) requiere una compostura absoluta. El GM puede exigir una tirada de <strong>Voluntad</strong> pura o <strong>Sinceridad (Honor) / Voluntad</strong> contra un ND 15 (Sospechas normales) o ND 20+ (Bajo escrutinio directo de los consejeros).</p>
-                </div>
-            </div>
-
-            <!-- CONTENIDO PESTAÑA: REGLAS DE DUELO -->
-            <div id="tab-duelo" class="tab-content">
-                <h3 style="color: var(--accent-gold); margin-top:0;">Duelo de Iaijutsu (Clímax del Acto III)</h3>
-                
-                <div class="duel-step">
-                    <h4>1. Evaluación (Assessment)</h4>
-                    <p>Tirada: <strong>Iaijutsu (Evaluación) / Percepción</strong> contra el ND de Armadura del rival. El ganador descubre el rango de Vacío y las debilidades del oponente.</p>
-                </div>
-
-                <div class="duel-step">
-                    <h4>2. Enfoque (Focus)</h4>
-                    <p>Tiradas enfrentadas de <strong>Iaijutsu (Enfoque) / Vacío</strong>. Cada éxito permite declarar aumentos (*Raises*) para potenciar el daño o asegurar el golpe.</p>
-                </div>
-
-                <div class="duel-step">
-                    <h4>3. El Ataque (Strike)</h4>
-                    <p>Tirada: <strong>Iaijutsu (Ataque) / Reflejos</strong> para golpear. El acero corta y decide el destino de los amantes.</p>
-                </div>
-            </div>
-        </div>
-
+      <div class="header-right">
+        <button class="house-crest-chip" id="btn-jump-house" title="Editar ficha de la Casa de los jugadores">
+          <span class="chip-label">Casa Mayor de los PJs</span>
+          <span class="chip-name" id="header-house-name">Casa Vaelor</span>
+        </button>
+        <button class="btn btn-sm" id="btn-reset-session" title="Restaurar marcadores de sesión">Reiniciar Contadores</button>
+      </div>
     </div>
 
-    <script>
-        // Sistema de trackers reactivos
-        const warnings = {
-            sospecha: [
-                "Las miradas se cruzan. Nadie sospecha de los herederos aún. El secreto está a salvo bajo el velo del decoro.",
-                "Un criado del Unicornio notó un broche inusual en el campamento equivocado. Se despiertan las primeras miradas de reojo.",
-                "Soshi Kaelen ha encontrado marcas de pezuñas de caballo Unicornio cerca del retiro nocturno del heredero Escorpión. El cerco se estrecha.",
-                "Moto Hideaki exige ver la correspondencia de Jun-pei. La tensión en las tiendas es palpable; los espías susurran.",
-                "¡TRAICIÓN! Se ha descubierto la carta de amor perfumada con esencia de Ryoko Owari. Los consejeros de ambos clanes preparan las espadas. El honor exige sangre."
-            ],
-            tension: [
-                "Las piras funerarias se enfrían. Una tensa calma domina el Oasis del Loto de Fuego. Se respeta la tregua de sangre.",
-                "Varios samuráis de caballería Unicornio cabalgan demasiado cerca de los guardias del Escorpión. Intercambio de insultos.",
-                "Un intento de sabotaje en las reservas de agua del oasis despierta sospechas de guerra. Los guardias duermen con la katana desenvainada.",
-                "Gritos de guerra rompen el silencio del desierto. Los shugenjas de ambos bandos convocan a los kami del fuego. Un chispa desatará el infierno.",
-                "¡LA GUERRA DE LA ARENA ROJA EXPLOTA! La tregua del oasis se quiebra en mil pedazos. Es hora de la Batalla de Masas. ¡Nadie saldrá ileso!"
-            ]
-        };
+    <!-- Barra escalable de 3 Arcos -->
+    <div class="arc-strip" id="arc-strip" role="navigation" aria-label="Arcos de la campaña"></div>
+  </header>
 
-        function adjustValue(tracker, amount) {
-            const valEl = document.getElementById(tracker + '-val');
-            const warnEl = document.getElementById(tracker + '-warning');
-            let val = parseInt(valEl.innerText) + amount;
-            
-            if (val < 0) val = 0;
-            if (val > 10) val = 10;
-            
-            valEl.innerText = val;
+  <!-- CONTENEDOR PRINCIPAL -->
+  <div class="app-shell">
 
-            // Cambiar textos de alerta según rango
-            let index = 0;
-            if (val >= 1 && val <= 3) index = 1;
-            else if (val >= 4 && val <= 6) index = 2;
-            else if (val >= 7 && val <= 9) index = 3;
-            else if (val === 10) index = 4;
+    <!-- COLUMNA IZQUIERDA: CONTROLES EN VIVO DEL MASTER -->
+    <aside class="gm-sidebar" aria-label="Panel de control del Director de Juego">
 
-            warnEl.innerText = warnings[tracker][index];
+      <!-- Reservas 2d20 y Relojes del Capítulo 1 -->
+      <section class="panel">
+        <h2 class="panel-heading">
+          <span>Reservas 2d20</span>
+          <span style="font-size:0.7rem;color:var(--ash);font-family:var(--font-sans);">AUTO-GUARDADO</span>
+        </h2>
 
-            if (val === 10) {
-                valEl.style.color = '#ff0000';
-                valEl.style.textShadow = '0 0 10px #ff0000';
-            } else {
-                valEl.style.color = 'var(--accent-gold)';
-                valEl.style.textShadow = 'none';
-            }
-        }
+        <div class="tracker-grid">
+          <div class="pool-box momentum">
+            <div class="pool-label">Impulso</div>
+            <div class="pool-value" id="val-momentum">2</div>
+            <div class="pool-actions">
+              <button class="btn btn-sm" data-pool="momentum" data-delta="-1">−</button>
+              <button class="btn btn-sm" data-pool="momentum" data-delta="1">+</button>
+            </div>
+          </div>
 
-        // Sistema de Pestañas
-        function switchTab(tabId) {
-            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
-            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
-            
-            document.getElementById(tabId).classList.add('active');
-            event.currentTarget.classList.add('active');
-        }
+          <div class="pool-box threat">
+            <div class="pool-label">Amenaza</div>
+            <div class="pool-value" id="val-threat">4</div>
+            <div class="pool-actions">
+              <button class="btn btn-sm btn-crimson" data-pool="threat" data-delta="-1">−</button>
+              <button class="btn btn-sm btn-crimson" data-pool="threat" data-delta="1">+</button>
+            </div>
+          </div>
+        </div>
 
-        // Acordeones interactivos del Manual
-        const accs = document.getElementsByClassName("accordion");
-        for (let i = 0; i < accs.length; i++) {
-            accs[i].addEventListener("click", function() {
-                this.classList.toggle("active");
-                const panel = this.nextElementSibling;
-                if (panel.style.maxHeight) {
-                    panel.style.maxHeight = null;
-                } else {
-                    panel.style.maxHeight = panel.scrollHeight + "px";
-                } 
-            });
-        }
+        <!-- Reloj 1: Sospecha del Espía -->
+        <div class="clock-box">
+          <div class="clock-header">
+            <span class="clock-title">Sospecha de Soren Kaelis</span>
+            <span class="clock-score"><span id="val-suspicion">0</span> / 6</span>
+          </div>
+          <div class="clock-pips" id="pips-suspicion"></div>
+          <div class="pool-actions" style="justify-content:flex-start;">
+            <button class="btn btn-sm" data-clock="suspicion" data-delta="-1">− 1</button>
+            <button class="btn btn-sm btn-crimson" data-clock="suspicion" data-delta="1">+ 1 Sospecha</button>
+          </div>
+          <div class="clock-note" id="note-suspicion"></div>
+        </div>
 
-        // Selector interactivo de Personajes
-        function showChar(charId) {
-            document.querySelectorAll('.char-card').forEach(el => el.classList.remove('active'));
-            document.querySelectorAll('.char-pill').forEach(el => el.classList.remove('active'));
-            
-            document.getElementById(charId).classList.add('active');
-            event.currentTarget.classList.add('active');
-        }
+        <!-- Reloj 2: Favor del Nuevo Regente (Objetivo Bonus) -->
+        <div class="clock-box">
+          <div class="clock-header">
+            <span class="clock-title">Favor de <span class="dyn-heir">Lord Valerius</span> (Bonus)</span>
+            <span class="clock-score"><span id="val-favor">1</span> / 5</span>
+          </div>
+          <div class="clock-pips" id="pips-favor"></div>
+          <div class="pool-actions" style="justify-content:flex-start;">
+            <button class="btn btn-sm" data-clock="favor" data-delta="-1">− 1</button>
+            <button class="btn btn-sm btn-brass" data-clock="favor" data-delta="1">+ 1 Favor</button>
+          </div>
+          <div class="clock-note" id="note-favor"></div>
+        </div>
+      </section>
 
-        // Generador Lirico de la Cumbia-Samurai
-        const quotes = {
-            amor: [
-                "\"Busco en tus ojos el dolor del amor que nunca tuve... tu rosal es mi delirio, Shunsuke-sama, pero sus espinas me desgarran el alma.\" — Shinjo Jun-pei",
-                "\"No me importa la ira del Emperador ni el veneno de mi propia familia... Mi alma está llorando y solo tu abrazo puede calmar este delirio.\" — Bayushi Shunsuke",
-                "\"¿Por qué el destino grabó el amor en nuestros pechos sabiendo que el deber nos obligaría a empuñar el acero contra el otro?\""
-            ],
-            tragedia: [
-                "\"Lejos estaba de pensar que vengar a mi padre sería mi penitencia eterna... Cuánto tiempo he de llorar en este oasis.\"",
-                "El acero muerde la carne con la misma frialdad con la que las espinas protegen la flor. El kaishakunin levanta la katana... la tragedia se ha consumado.",
-                "\"Tiene espinas el rosal... y la sangre que derramamos hoy es la única ofrenda que apaciguará a los ancestros enfurecidos.\" — Moto Hideaki"
-            ],
-            desierto: [
-                "El viento del desierto arrastra las cenizas de los daimyo caídos, mezclándolas con la arena roja. Los kami de aire lloran en el Oasis del Loto de Fuego.",
-                "La tormenta de arena comienza a aullar bajo la luna llena, ocultando las lágrimas de los amantes mientras se juran un adiós eterno.",
-                "Las rosas de arena florecen en el oasis; hermosas a la vista, pero si intentas tomarlas con fuerza, rasgarán tu mano hasta hacerte sangrar."
-            ]
-        };
+      <!-- Estado de Despliegue: Arquitecto + 3 Agentes -->
+      <section class="panel">
+        <h2 class="panel-heading">
+          <span>Despliegue de Escuadra</span>
+          <button class="btn btn-sm" id="btn-edit-squad" style="padding:2px 8px;font-size:0.7rem;">Editar</button>
+        </h2>
+        <div class="mini-roster-list" id="sidebar-roster"></div>
+      </section>
 
-        function generateQuote(category) {
-            const list = quotes[category];
-            const randomQuote = list[Math.floor(Math.random() * list.length)];
-            document.getElementById('quote-display').innerText = randomQuote;
-        }
-    </script>
+      <!-- Generador de Atmósfera Imperial -->
+      <section class="panel">
+        <h2 class="panel-heading"><span>Atmósfera Imperial</span></h2>
+        <div class="atmo-buttons">
+          <button class="btn btn-sm" data-atmo="funeral">Funeral</button>
+          <button class="btn btn-sm" data-atmo="jihad">Yihad</button>
+          <button class="btn btn-sm" data-atmo="court">Corte</button>
+        </div>
+        <div class="atmo-quote" id="atmo-display">
+          «El resplandor ámbar de las globoluces primitivas rebota sobre el basalto pulido del ataúd vacío; nadie mira la piedra, todos miran los ojos del nuevo Heredero.»
+        </div>
+      </section>
+
+    </aside>
+
+    <!-- COLUMNA DERECHA: ÁREA DE REFERENCIA POR PESTAÑAS -->
+    <main class="workspace">
+      <nav class="nav-tabs" role="tablist" aria-label="Secciones de la pantalla del Master">
+        <button class="nav-tab active" data-tab="tab-mapa" role="tab" aria-selected="true">1. Mapa Galáctico (80 A.G.)</button>
+        <button class="nav-tab" data-tab="tab-cap1" role="tab" aria-selected="false">2. Cap. 1: El Ataúd Vacío</button>
+        <button class="nav-tab" data-tab="tab-espionaje" role="tab" aria-selected="false">3. Conflicto de Espionaje</button>
+        <button class="nav-tab" data-tab="tab-casa" role="tab" aria-selected="false">4. Casa y 3 Agentes</button>
+        <button class="nav-tab" data-tab="tab-npcs" role="tab" aria-selected="false">5. Dramatis Personae</button>
+        <button class="nav-tab" data-tab="tab-reglas" role="tab" aria-selected="false">6. Reglas 2d20</button>
+      </nav>
+
+      <!-- PESTAÑA 1: MAPA GALÁCTICO Y ESTADO DE LA GUERRA -->
+      <section id="tab-mapa" class="tab-pane active panel">
+        <div class="section-intro">
+          <h2>Arco I: ¿Quiénes somos en esta guerra? — Sector Corrino (80 A.G.)</h2>
+          <p id="galaxy-overview"></p>
+        </div>
+
+        <div class="map-layout">
+          <div class="starmap-frame">
+            <svg id="galaxy-svg" class="starmap-svg" viewBox="0 0 900 540" role="img" aria-label="Mapa galáctico del Sector Corrino y cinco sistemas en guerra contra las Máquinas Pensantes"></svg>
+            <div class="map-legend">
+              <span class="legend-item"><span class="legend-dot" style="background:#e0b86b;"></span> Sistema Corrino (Trono Imperial)</span>
+              <span class="legend-item"><span class="legend-dot" style="background:#d65548;"></span> Frente Crítico / Emboscada</span>
+              <span class="legend-item"><span class="legend-dot" style="background:#d98b44;"></span> Frente en Disputa</span>
+              <span class="legend-item"><span class="legend-dot" style="background:#4f8ca4;"></span> Ruta Logística / Agente Desplegado</span>
+            </div>
+          </div>
+
+          <div class="system-dossier" id="system-dossier"></div>
+        </div>
+
+        <h3 class="panel-heading" style="margin-top:22px;"><span>Estado de las Facciones en la Guerra (80 A.G.)</span></h3>
+        <div class="factions-grid" id="factions-grid"></div>
+      </section>
+
+      <!-- PESTAÑA 2: CAPÍTULO 1 — EL ATAÚD VACÍO -->
+      <section id="tab-cap1" class="tab-pane panel">
+        <div class="chapter-hero">
+          <img src="assets/ataud-vacio.jpg" alt="Salón de los Cenotafios con el ataúd vacío de basalto cubierto por el blasón familiar">
+          <div class="chapter-hero-content">
+            <div class="kicker">ARCO I · CAPÍTULO 1 · SISTEMA CORRINO</div>
+            <h2>El Ataúd Vacío — Funeral Simbólico del Regente</h2>
+            <p id="cap1-premise"></p>
+          </div>
+        </div>
+
+        <h3 class="panel-heading">
+          <span>Objetivos del Capítulo 1</span>
+          <span style="font-size:0.74rem;color:var(--ash);font-family:var(--font-sans);">Haz clic para marcar progreso</span>
+        </h3>
+        <div class="objectives-grid" id="cap1-objectives"></div>
+
+        <h3 class="panel-heading">
+          <span>Guión por Escenas (Arquitecto + Agentes)</span>
+          <button class="btn btn-sm btn-brass" id="btn-open-espionage">Ir al Tablero de Espionaje →</button>
+        </h3>
+        <div class="scene-list" id="cap1-scenes"></div>
+
+        <div class="gm-box" style="margin-top:18px;border-left:3px solid var(--brass);">
+          <h4>Recompensas y Consecuencias para el Arco I</h4>
+          <ul id="cap1-rewards"></ul>
+        </div>
+      </section>
+
+      <!-- PESTAÑA 3: CONFLICTO DE ESPIONAJE -->
+      <section id="tab-espionaje" class="tab-pane panel">
+        <div class="section-intro">
+          <h2>Primer Conflicto de Espionaje — Grupos Sociales y Lugares Seguros</h2>
+          <p id="espionage-legend"></p>
+        </div>
+
+        <div class="espionage-toolbar">
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+            <button class="btn btn-sm" id="btn-toggle-hidden">Revelar Zonas y Vínculos Ocultos</button>
+            <button class="btn btn-sm btn-brass" id="btn-trigger-brindis">Activar Evento: Brindis del Réquiem</button>
+          </div>
+          <span class="muted" style="font-size:0.8rem;">Haz clic en cualquier Zona para ver su Seguridad, Ocupantes, Pistas y mover Agentes.</span>
+        </div>
+
+        <div class="map-layout">
+          <div class="starmap-frame">
+            <svg id="espionage-svg" class="espionage-svg" viewBox="0 0 840 500" role="img" aria-label="Mapa de zonas de espionaje: grupos sociales y lugares seguros del funeral"></svg>
+            <div class="map-legend">
+              <span class="legend-item"><span class="legend-dot" style="background:#c99b49;"></span> Grupo Social / Zona Activa</span>
+              <span class="legend-item"><span class="legend-dot" style="background:#d65548;"></span> Lugar Seguro (Alta Seguridad / Oculto)</span>
+              <span class="legend-item"><span class="legend-dot" style="background:#4f8ca4;"></span> Evento Temporal / Agentes Presentes</span>
+            </div>
+          </div>
+
+          <div class="system-dossier" id="zone-dossier"></div>
+        </div>
+      </section>
+
+      <!-- PESTAÑA 4: FICHA DE CASA, ARQUITECTO Y 3 AGENTES -->
+      <section id="tab-casa" class="tab-pane panel">
+        <div class="section-intro">
+          <h2>La Casa Mayor de los Jugadores y su Escuadra</h2>
+          <p>Personaliza aquí la Casa que armen tus jugadores al comenzar. El nombre de la Casa, el heredero y la Casa enemiga se actualizan automáticamente en toda la pantalla del Master.</p>
+        </div>
+
+        <div class="two-col-grid">
+          <div style="display:flex;flex-direction:column;gap:16px;">
+            <div class="panel" style="background:var(--bg-inset);">
+              <h3 class="panel-heading"><span>Identidad de la Casa Mayor</span></h3>
+              <div class="form-grid" id="house-form">
+                <div class="field-group">
+                  <label for="input-house-name">Nombre de la Casa Mayor</label>
+                  <input type="text" id="input-house-name">
+                </div>
+                <div class="field-group">
+                  <label for="input-house-heir">Nombre del Nuevo Heredero / Regente</label>
+                  <input type="text" id="input-house-heir">
+                </div>
+                <div class="field-group">
+                  <label for="input-house-enemy">Casa Enemiga Rival</label>
+                  <input type="text" id="input-house-enemy">
+                </div>
+                <div class="field-group">
+                  <label for="input-house-world">Planeta Natal / Feudo</label>
+                  <input type="text" id="input-house-world">
+                </div>
+                <div class="field-group">
+                  <label for="input-house-motto">Lema y Blasón</label>
+                  <input type="text" id="input-house-motto">
+                </div>
+                <div class="field-group">
+                  <label for="input-house-domains">Dominios (Primario y Secundario)</label>
+                  <input type="text" id="input-house-domains">
+                </div>
+                <button class="btn btn-brass" id="btn-save-house">Aplicar y Guardar Cambios</button>
+              </div>
+            </div>
+
+            <div class="panel" style="background:var(--bg-inset);">
+              <h3 class="panel-heading"><span>Guía de Juego: Arquitecto + 3 Agentes</span></h3>
+              <ul class="hook-list" style="margin-top:0;padding-left:16px;">
+                <li><strong>1 Miembro de la Casa (Arquitecto):</strong> Permanece en la Corte o centro de mando. Autoriza recursos, crea coartadas y decide a qué sistema del mapa enviar a cada agente.</li>
+                <li><strong>3 Agentes de Campo:</strong> Operan en primera línea dentro de las Zonas de Espionaje y los frentes de guerra.</li>
+                <li><strong>Capítulos en Orden Libre:</strong> Tras el Capítulo 1, posicionar a los 3 Agentes en el Mapa Galáctico define qué frente y qué capítulo del Arco I se juega primero.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div>
+            <h3 class="panel-heading"><span>Arquitecto y 3 Agentes de Campo</span></h3>
+            <div id="roster-editor"></div>
+          </div>
+        </div>
+
+        <hr class="divider">
+        <h3 class="panel-heading"><span>Estructura Escalable del Arco I — Orden Libre de Capítulos</span></h3>
+        <p class="muted" style="font-size:0.88rem;margin-top:0;">Tras completar el Capítulo 1, los jugadores deciden con su Arquitecto en qué sistemas posicionar a sus 3 Agentes y en qué orden abordar los siguientes capítulos del Arco I.</p>
+        <div class="chapters-roadmap" id="chapters-roadmap"></div>
+      </section>
+
+      <!-- PESTAÑA 5: DRAMATIS PERSONAE -->
+      <section id="tab-npcs" class="tab-pane panel">
+        <div class="section-intro">
+          <h2>Dramatis Personae — Capítulo 1</h2>
+          <p>Fichas listas para correr en <em>Dune: Aventuras en el Imperio</em> (Impulsos, Habilidades, Enfoques, Talentos y Secretos). Los secretos del GM pueden ocultarse con desenfoque si compartes pantalla.</p>
+        </div>
+
+        <div class="filter-row" id="npc-filters">
+          <button class="btn btn-sm btn-brass" data-filter="all">Todos (7)</button>
+          <button class="btn btn-sm" data-filter="aliado">Aliados y Casa</button>
+          <button class="btn btn-sm" data-filter="enemigo">Espía y Casa Enemiga</button>
+          <button class="btn btn-sm" data-filter="neutral">Rossak e Imperio</button>
+          <button class="btn btn-sm btn-crimson" id="btn-toggle-spoilers" style="margin-left:auto;">Ocultar Secretos GM</button>
+        </div>
+
+        <div class="npc-grid" id="npc-grid"></div>
+      </section>
+
+      <!-- PESTAÑA 6: REGLAS RÁPIDAS 2D20 -->
+      <section id="tab-reglas" class="tab-pane panel">
+        <div class="section-intro">
+          <h2>Referencia Rápida — Dune: Aventuras en el Imperio (2d20)</h2>
+          <p>Reglas esenciales del manual básico adaptadas para dirigir con fluidez el modo Arquitecto, los 3 Agentes y el Conflicto de Espionaje.</p>
+        </div>
+
+        <div class="rules-grid">
+          <article class="rule-card">
+            <h3>1. Pruebas de Habilidad (2d20)</h3>
+            <p class="muted" style="font-size:0.86rem;">Número Objetivo (NO) = <strong>Impulso</strong> (Deber, Fe, Justicia, Poder, Verdad) + <strong>Habilidad</strong> (Combate, Comunicar, Disciplina, Mover, Entender).</p>
+            <table class="rule-table">
+              <thead><tr><th>Resultado del d20</th><th>Efecto</th></tr></thead>
+              <tbody>
+                <tr><td>≤ Número Objetivo</td><td><strong>1 Éxito</strong></td></tr>
+                <tr><td>1 natural (o ≤ Habilidad con Enfoque)</td><td><strong>2 Éxitos (Crítico)</strong></td></tr>
+                <tr><td>20 natural</td><td><strong>Complicación</strong> (o +2 Amenaza al GM)</td></tr>
+                <tr><td>Éxitos extra sobre la Dificultad</td><td>Generan <strong>+1 Impulso</strong> c/u</td></tr>
+              </tbody>
+            </table>
+          </article>
+
+          <article class="rule-card">
+            <h3>2. Gastos de Impulso y Amenaza</h3>
+            <table class="rule-table">
+              <thead><tr><th>Coste</th><th>Efecto en Escena</th></tr></thead>
+              <tbody>
+                <tr><td>1 / 2 / 3 pts</td><td>Comprar <strong>+1 / +2 / +3 d20</strong> extra (máx. 5d20)</td></tr>
+                <tr><td>1 pt</td><td><strong>Obtener Información</strong> (1 pregunta útil al GM)</td></tr>
+                <tr><td>2 pts</td><td><strong>Crear un Rasgo</strong> o Activo temporal / Cambiar iniciativa</td></tr>
+                <tr><td>1–2 pts (Espionaje)</td><td>Mover un segundo Activo o mover una zona adicional</td></tr>
+              </tbody>
+            </table>
+          </article>
+
+          <article class="rule-card">
+            <h3>3. Modo Arquitecto vs. Modo Agente</h3>
+            <table class="rule-table">
+              <thead><tr><th>Aspecto</th><th>Arquitecto (Miembro Casa)</th><th>3 Agentes (Campo)</th></tr></thead>
+              <tbody>
+                <tr><td>Posición</td><td>A salvo tras bambalinas / Corte</td><td>En peligro directo dentro de la zona</td></tr>
+                <tr><td>Activos</td><td>Mueve informantes, escoltas y recursos</td><td>Actúan como activos vivos (Calidad = menor entre Entender/Mover − 4)</td></tr>
+                <tr><td>Riesgo</td><td>Aislado del daño físico; arriesga prestigio</td><td>Pueden ser expuestos, capturados o batirse en duelo</td></tr>
+                <tr><td>Sinergia</td><td>Abre accesos, crea coartadas y asigna frentes</td><td>Ejecutan robos, interrogatorios y capturas</td></tr>
+              </tbody>
+            </table>
+          </article>
+
+          <article class="rule-card">
+            <h3>4. Conflicto de Espionaje (pp. 177–179)</h3>
+            <ul class="hook-list" style="padding-left:16px;">
+              <li><strong>Zonas:</strong> Grupos Sociales, Lugares Seguros, Personas o Eventos Temporales.</li>
+              <li><strong>Seguridad:</strong> Si la Seguridad de la zona tiene Calidad superior a tu Espía, debes <em>Mover Sutil</em> o <em>Audaz</em> (+1 Dif. por cada medida de seguridad).</li>
+              <li><strong>Recabar Información:</strong> Solo en zonas donde tengas un Espía, Informante o Dispositivo (+1 Dif. por cada medida de seguridad enemiga).</li>
+              <li><strong>Atacar Activos:</strong> Expone espías (retirados), destruye informantes o desactiva cerraduras/guardias temporalmente.</li>
+              <li><strong>Crear Rasgos:</strong> Sirve para inventar coartadas o conectar dos zonas que antes no eran adyacentes.</li>
+            </ul>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="data/campaign-data.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>
