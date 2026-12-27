@@ -6,11 +6,13 @@
 (function () {
   const DATA = window.DUNE_CAMPAIGN_DATA;
   const ARC2 = window.DUNE_ARC2_DATA;
+  const ARC3 = window.DUNE_ARC3_DATA;
   const STORAGE_KEY = "dune_butlerian_80ag_state_v2";
 
   const defaultState = {
     activeTab: "tab-mapa",
     activeHouseSubtab: "house-sub-sheet",
+    activeArc3Subtab: "arc3-sub-cap1",
     selectedSystemId: "corrino",
     selectedZoneId: "zona-cripta",
     npcFilter: "all",
@@ -45,6 +47,17 @@
       "mission-alliances": 0
     },
     arc2CompletedChapters: {},
+    arc3Allocations: {
+      "res-seal": "theater-shield",
+      "asset-omnius-matrix": "theater-orbital",
+      "asset-assault-fleet": "theater-assault",
+      "asset-safe-charts": "theater-orbital"
+    },
+    arc3Champions: {},
+    arc3SelectedZoneId: "cor-z1",
+    arc3VictoryClock: 0,
+    arc3HouseLossClock: 0,
+    arc3SelectedEnding: "victory",
     house: JSON.parse(JSON.stringify(DATA.meta.defaultHouse)),
     roles: JSON.parse(JSON.stringify(DATA.defaultHouseRoles))
   };
@@ -65,6 +78,8 @@
         arc2SelectedZoneId: { ...defaultState.arc2SelectedZoneId, ...(parsed.arc2SelectedZoneId || {}) },
         arc2Clocks: { ...defaultState.arc2Clocks, ...(parsed.arc2Clocks || {}) },
         arc2CompletedChapters: { ...(parsed.arc2CompletedChapters || {}) },
+        arc3Allocations: { ...defaultState.arc3Allocations, ...(parsed.arc3Allocations || {}) },
+        arc3Champions: { ...(parsed.arc3Champions || {}) },
         house: {
           ...JSON.parse(JSON.stringify(defaultState.house)),
           ...(parsed.house || {}),
@@ -254,10 +269,13 @@
           isActive = true;
           tag = unlockedCount === 3 ? "3/3 Activos ✓" : `81–87 · ${unlockedCount}/3`;
         } else if (arc.id === "arc-3") {
-          tag = unlockedCount === 3 ? "Año 88 · Listo" : `Año 88 · ${unlockedCount}/3`;
+          isActive = true;
+          if (state.arc3HouseLossClock >= 6) tag = "Cenizas";
+          else if (state.arc3VictoryClock >= 8) tag = "Victoria ✓";
+          else tag = `Año 88 · ${unlockedCount}/3`;
         }
         return `
-          <button class="arc-btn ${isActive ? "active" : "locked"}" data-arc="${arc.id}" ${arc.id === "arc-3" ? "disabled" : ""} title="${escapeHtml(fmt(arc.summary))}">
+          <button class="arc-btn ${isActive ? "active" : "locked"}" data-arc="${arc.id}" title="${escapeHtml(fmt(arc.summary))}">
             <span class="arc-code">${arc.number}</span>
             <span>${escapeHtml(arc.title)}</span>
             <span class="status-tag">${tag}</span>
@@ -270,6 +288,7 @@
       btn.addEventListener("click", () => {
         if (btn.dataset.arc === "arc-1") activateTab("tab-cap1");
         if (btn.dataset.arc === "arc-2") activateTab("tab-arco2");
+        if (btn.dataset.arc === "arc-3") activateTab("tab-arco3");
       });
     });
   }
@@ -1372,6 +1391,7 @@
       saveState();
       renderHeaderAndArcs();
       renderArc2();
+      renderArc3();
       renderRolesGrid();
       showToast(
         state.arc2CompletedChapters[ch.id]
@@ -1386,6 +1406,616 @@
 
     detailBox.querySelectorAll(".secret-box").forEach((box) => {
       box.addEventListener("click", () => box.classList.toggle("blurred"));
+    });
+  }
+
+  /* ── RENDER ARCO III: EL JUICIO DE CORRIN (AÑO 88) ───────────────────── */
+
+  function getArc3ChampionNames() {
+    const players = getPlayerRoles();
+    if (players.length === 0) return "los campeones de la Casa";
+    const names = players.map((role) => {
+      ensureThreeAgents(role);
+      const idx = state.arc3Champions[role.id] != null ? state.arc3Champions[role.id] : 0;
+      const ag = role.agents[idx] || role.agents[0];
+      return ag ? `${ag.name} (${role.shortRole})` : role.shortRole;
+    });
+    return names.join(", ");
+  }
+
+  function renderArc3() {
+    if (!ARC3) return;
+
+    const players = getPlayerRoles();
+
+    // Construir lista de recursos asignables (Activos Arco I/II + Roles de Jugadores)
+    const resources = [
+      {
+        id: "res-seal",
+        name: "Sello de Mando del Regente",
+        shortName: "Sello del Regente",
+        source: "Bonus Arco I (Favor ≥ 4)",
+        power: 2,
+        unlocked: state.clocks.favor >= 4
+      }
+    ];
+
+    const shortAssetNames = {
+      "asset-omnius-matrix": "Matriz de Omnius",
+      "asset-assault-fleet": "Flotilla de Asalto",
+      "asset-safe-charts": "Cartas de Salto"
+    };
+
+    if (ARC2 && Array.isArray(ARC2.chapters)) {
+      ARC2.chapters.forEach((c) => {
+        resources.push({
+          id: c.warAsset.id,
+          name: c.warAsset.name,
+          shortName: shortAssetNames[c.warAsset.id] || c.warAsset.name,
+          source: `Arco II · ${getSystemName(c.systemId)}`,
+          power: 4,
+          unlocked: !!state.arc2CompletedChapters[c.id]
+        });
+      });
+    }
+
+    players.forEach((role) => {
+      resources.push({
+        id: `res-role-${role.id}`,
+        name: `${role.shortRole} — ${role.characterName || role.playerName || "Arquitecto"}`,
+        shortName: role.shortRole,
+        source: `Rol de la Casa (${role.playerName || "Jugador"})`,
+        power: 2,
+        unlocked: true
+      });
+      if (!state.arc3Allocations[`res-role-${role.id}`]) {
+        state.arc3Allocations[`res-role-${role.id}`] = "theater-assault";
+      }
+    });
+
+    // ── SUB A: CAP. III-1 CONSEJO DE ARQUITECTOS (DESTINAR RECURSOS) ──
+    const cap1 = ARC3.chapter1;
+    const theaterTotals = {};
+    ARC3.theaters.forEach((t) => {
+      theaterTotals[t.id] = { power: 0, items: [] };
+    });
+    resources.forEach((res) => {
+      if (!res.unlocked) return;
+      const assignedTheater = state.arc3Allocations[res.id] || "theater-orbital";
+      if (theaterTotals[assignedTheater]) {
+        theaterTotals[assignedTheater].power += res.power;
+        theaterTotals[assignedTheater].items.push(res);
+      }
+    });
+
+    const sub1 = document.getElementById("arc3-sub-cap1");
+    sub1.innerHTML = `
+      <div class="chapter-hero">
+        <img src="${escapeHtml(cap1.bannerImage)}" alt="${escapeHtml(cap1.title)}">
+        <div class="chapter-hero-content">
+          <div class="kicker">${escapeHtml(cap1.code)} · MODO ARQUITECTO · AÑO 88</div>
+          <h2>${escapeHtml(cap1.title)} — Destinación de Recursos</h2>
+          <p>${escapeHtml(fmt(cap1.premise))}</p>
+        </div>
+      </div>
+
+      <!-- 3 Teatros de la Gran Batalla Galáctica -->
+      <h3 class="panel-heading">
+        <span>Balance de los 3 Teatros de la Batalla de Corrin</span>
+        <span style="font-size:0.74rem;color:var(--ash);font-family:var(--font-sans);">Calculado en vivo según los recursos asignados</span>
+      </h3>
+      <div class="theaters-grid">
+        ${ARC3.theaters
+          .map((t) => {
+            const info = theaterTotals[t.id];
+            let statusTxt = "Vulnerable";
+            let statusCol = "#ef9186";
+            if (info.power >= 2 && info.power <= 5) {
+              statusTxt = "Sostenible";
+              statusCol = "#e9ab6d";
+            } else if (info.power >= 6) {
+              statusTxt = "Superioridad Táctica";
+              statusCol = "#95cc9f";
+            }
+            return `
+              <article class="theater-card accent-${t.accent}">
+                <h4 style="margin:0;font-family:var(--font-display);font-size:0.96rem;color:var(--sand);">${escapeHtml(t.name)}</h4>
+                <div class="theater-power-pill">
+                  <span>Fuerza Comprometida: <strong>+${info.power}</strong></span>
+                  <span style="color:${statusCol};font-weight:600;">${statusTxt}</span>
+                </div>
+                <div class="mission-assigned-list">
+                  ${
+                    info.items.length
+                      ? info.items.map((it) => `<span class="assigned-agent-tag">${escapeHtml(it.shortName)} (+${it.power})</span>`).join("")
+                      : `<span class="muted" style="font-size:0.76rem;font-style:italic;">Sin recursos destinados todavía.</span>`
+                  }
+                </div>
+                <p class="muted" style="font-size:0.8rem;margin:2px 0 0;">${escapeHtml(fmt(t.role))}</p>
+                <div style="font-size:0.77rem;color:var(--brass-bright);border-top:1px solid rgba(255,255,255,0.06);padding-top:6px;">
+                  ${escapeHtml(fmt(t.benefit))}
+                </div>
+              </article>
+            `;
+          })
+          .join("")}
+      </div>
+
+      <!-- Asignador Interactivo de Activos y Roles -->
+      <h3 class="panel-heading">
+        <span>Tablero de Destinación de Recursos (Activos Arco I/II + Roles de la Casa)</span>
+        <button type="button" class="btn btn-sm" id="btn-a3-goto-arc2">Revisar Activos en Arco II</button>
+      </h3>
+      <div class="resource-allocator-list">
+        ${resources
+          .map((res) => {
+            const sel = state.arc3Allocations[res.id] || "theater-orbital";
+            return `
+              <div class="resource-row-card ${res.unlocked ? "" : "locked-res"}">
+                <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;">
+                  <strong style="font-size:0.88rem;color:var(--sand);">${escapeHtml(res.name)}</strong>
+                  <span class="mini-loc-pill">${res.unlocked ? `Fuerza +${res.power}` : "No desbloqueado"}</span>
+                </div>
+                <div class="muted" style="font-size:0.76rem;">${escapeHtml(res.source)}</div>
+                ${
+                  res.unlocked
+                    ? `<div class="resource-btn-row">
+                         <button type="button" class="dispatch-btn ${sel === "theater-orbital" ? "active-ix" : ""}" data-alloc-id="${res.id}" data-alloc-th="theater-orbital">Bloqueo Orbital</button>
+                         <button type="button" class="dispatch-btn ${sel === "theater-assault" ? "active-bela" : ""}" data-alloc-id="${res.id}" data-alloc-th="theater-assault">Asalto al Núcleo</button>
+                         <button type="button" class="dispatch-btn ${sel === "theater-shield" ? "active-richese" : ""}" data-alloc-id="${res.id}" data-alloc-th="theater-shield">Escudo de Casa</button>
+                       </div>`
+                    : `<div class="muted" style="font-size:0.75rem;font-style:italic;">Complétalo en su arco anterior para destinarlo aquí.</div>`
+                }
+              </div>
+            `;
+          })
+          .join("")}
+      </div>
+
+      <!-- Objetivos del Cap. III-1 -->
+      <h3 class="panel-heading"><span>Objetivos del Capítulo III-1</span></h3>
+      <div class="objectives-grid">
+        ${cap1.objectives
+          .map((obj) => {
+            const oDone = !!state.completedObjectives[obj.id];
+            return `
+              <div class="objective-card ${oDone ? "completed" : ""} ${obj.type === "Bonus" ? "bonus" : ""}" data-a3-obj="${obj.id}">
+                <div class="obj-check">${oDone ? "✓" : ""}</div>
+                <div>
+                  <div class="obj-type">Objetivo ${escapeHtml(obj.type)}</div>
+                  <div class="obj-title">${escapeHtml(fmt(obj.title))}</div>
+                  <p class="obj-desc">${escapeHtml(fmt(obj.detail))}</p>
+                </div>
+              </div>
+            `;
+          })
+          .join("")}
+      </div>
+
+      <!-- Escenas del Cap. III-1 -->
+      <h3 class="panel-heading">
+        <span>Guión por Escenas — Consejo de los Arquitectos</span>
+        <button type="button" class="btn btn-sm btn-brass" id="btn-a3-next-cap2">Pasar al Cap. III-2: El Calor de la Batalla →</button>
+      </h3>
+      <div class="scene-list">
+        ${cap1.scenes
+          .map(
+            (sc, idx) => `
+            <article class="scene-item ${idx === 0 ? "open" : ""}">
+              <button class="scene-trigger" type="button">
+                <div class="scene-trigger-left">
+                  <span class="scene-num">${escapeHtml(sc.number)}</span>
+                  <span class="scene-title">${escapeHtml(fmt(sc.title))}</span>
+                  <span class="scene-mode">· ${escapeHtml(sc.mode)}</span>
+                </div>
+                <span class="scene-chevron" style="color:var(--brass);">▾</span>
+              </button>
+              <div class="scene-body">
+                <div class="read-aloud">${escapeHtml(fmt(sc.readAloud))}</div>
+                <p style="font-size:0.9rem;color:var(--sand-muted);margin:0 0 10px;"><strong style="color:var(--sand);">Guía del Master:</strong> ${escapeHtml(fmt(sc.gmGuidance))}</p>
+                <div class="gm-box">
+                  <h4>Pruebas 2d20 Sugeridas</h4>
+                  <ul>${sc.tests.map((t) => `<li>${escapeHtml(fmt(t))}</li>`).join("")}</ul>
+                </div>
+                <div class="gm-box" style="border-left:2px solid var(--spice-blue);">
+                  <h4>Clave de Arquitectos</h4>
+                  <p style="margin:0;color:var(--sand-muted);">${escapeHtml(fmt(sc.architectTip))}</p>
+                </div>
+              </div>
+            </article>
+          `
+          )
+          .join("")}
+      </div>
+    `;
+
+    // Listeners Sub A
+    document.getElementById("btn-a3-goto-arc2").addEventListener("click", () => activateTab("tab-arco2"));
+    document.getElementById("btn-a3-next-cap2").addEventListener("click", () => activateArc3Subtab("arc3-sub-cap2"));
+
+    sub1.querySelectorAll("[data-alloc-id]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.arc3Allocations[btn.dataset.allocId] = btn.dataset.allocTh;
+        saveState();
+        renderArc3();
+        showToast("Recurso destinado en el Consejo de Arquitectos.");
+      });
+    });
+
+    sub1.querySelectorAll("[data-a3-obj]").forEach((card) => {
+      card.addEventListener("click", () => {
+        const id = card.dataset.a3Obj;
+        state.completedObjectives[id] = !state.completedObjectives[id];
+        saveState();
+        renderArc3();
+      });
+    });
+
+    sub1.querySelectorAll(".scene-trigger").forEach((btn) => {
+      btn.addEventListener("click", () => btn.parentElement.classList.toggle("open"));
+    });
+
+    // ── SUB B: CAP. III-2 EL CALOR DE LA BATALLA (1 AGENTE / JUGADOR) ──
+    const cap2 = ARC3.chapter2;
+    const vVal = state.arc3VictoryClock || 0;
+    const lVal = state.arc3HouseLossClock || 0;
+
+    let vStage = 0;
+    if (vVal >= 2 && vVal <= 3) vStage = 1;
+    else if (vVal >= 4 && vVal <= 5) vStage = 2;
+    else if (vVal >= 6 && vVal <= 7) vStage = 3;
+    else if (vVal >= 8) vStage = 4;
+
+    let lStage = 0;
+    if (lVal >= 2 && lVal <= 3) lStage = 1;
+    else if (lVal >= 4 && lVal <= 5) lStage = 2;
+    else if (lVal >= 6) lStage = 3;
+
+    const selZone = cap2.tacticalMap.zones.find((z) => z.id === state.arc3SelectedZoneId) || cap2.tacticalMap.zones[0];
+    const zById = Object.fromEntries(cap2.tacticalMap.zones.map((z) => [z.id, z]));
+    const linesSvg = cap2.tacticalMap.links
+      .map((lk) => {
+        const a = zById[lk.from];
+        const b = zById[lk.to];
+        return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#8b6d38" stroke-width="1.6" opacity="0.78"/>`;
+      })
+      .join("");
+    const labelsSvg = cap2.tacticalMap.links
+      .map((lk) => {
+        const w = Math.max(94, lk.label.length * 6.2 + 16);
+        return `
+          <g transform="translate(${lk.lx}, ${lk.ly})">
+            <rect x="${-w / 2}" y="-10" width="${w}" height="19" rx="3" fill="#110d0a" stroke="rgba(201,155,73,0.38)" stroke-width="0.9"/>
+            <text x="0" y="3" text-anchor="middle" fill="#d3c6af" font-size="9.5" font-family="Inter, sans-serif">${escapeHtml(lk.label)}</text>
+          </g>
+        `;
+      })
+      .join("");
+    const nodesSvg = cap2.tacticalMap.zones
+      .map((z) => {
+        const isSel = z.id === selZone.id;
+        const stroke = z.security >= 4 ? "#e05344" : z.security === 3 ? "#c99b49" : "#4f8ca4";
+        const bg = z.security >= 3 ? "#221210" : "#1b1611";
+        return `
+          <g class="zone-node" data-a3-zone="${z.id}">
+            ${isSel ? `<rect x="${z.x - 104}" y="${z.y - 31}" width="208" height="62" rx="7" fill="none" stroke="#e0b86b" stroke-width="2" stroke-dasharray="4 3"/>` : ""}
+            <rect x="${z.x - 98}" y="${z.y - 26}" width="196" height="52" rx="5" fill="${bg}" stroke="${stroke}" stroke-width="${isSel ? 2 : 1.4}"/>
+            <text x="${z.x}" y="${z.y - 5}" text-anchor="middle" fill="#ece2cf" font-family="Cinzel, serif" font-size="11" font-weight="700">${escapeHtml(z.shortName)}</text>
+            <text x="${z.x}" y="${z.y + 13}" text-anchor="middle" fill="#b8aa92" font-family="Inter, sans-serif" font-size="9.5">${escapeHtml(z.kind)} · Def. ${z.security}</text>
+          </g>
+        `;
+      })
+      .join("");
+
+    const sub2 = document.getElementById("arc3-sub-cap2");
+    sub2.innerHTML = `
+      <div class="chapter-hero">
+        <img src="${escapeHtml(cap2.bannerImage)}" alt="${escapeHtml(cap2.title)}">
+        <div class="chapter-hero-content">
+          <div class="kicker">${escapeHtml(cap2.code)} · MODO AGENTE EN PRIMERA LÍNEA · BATALLA DE CORRIN</div>
+          <h2>${escapeHtml(cap2.title)} — La Caída de las Máquinas</h2>
+          <p>${escapeHtml(fmt(cap2.premise))}</p>
+        </div>
+      </div>
+
+      <!-- Selector de 1 Agente por Jugador para el Frente de Batalla -->
+      <h3 class="panel-heading">
+        <span>Vanguardia de ${escapeHtml(state.house.name)} — Selecciona 1 Agente por Jugador</span>
+        <span class="mini-loc-pill">${players.length} ${players.length === 1 ? "Agente en Frente" : "Agentes en Frente"}</span>
+      </h3>
+      <p class="muted" style="font-size:0.84rem;margin:0 0 12px;">Cada jugador elige <strong>1 único Agente</strong> de su célula para interpretarlo directamente en el calor de la Batalla de Corrin. Los otros 2 permanecen en retaguardia/escolta.</p>
+
+      <div class="champion-selector-grid">
+        ${
+          players.length
+            ? players
+                .map((role) => {
+                  ensureThreeAgents(role);
+                  const chosenIdx = state.arc3Champions[role.id] != null ? state.arc3Champions[role.id] : 0;
+                  return `
+                    <div class="champion-player-card">
+                      <div>
+                        <strong style="font-family:var(--font-display);font-size:0.94rem;color:var(--sand);">${escapeHtml(role.playerName || "Jugador")}</strong>
+                        <span class="muted" style="font-size:0.78rem;"> · ${escapeHtml(role.shortRole)}</span>
+                      </div>
+                      ${role.agents
+                        .map((ag, idx) => {
+                          const isChosen = idx === chosenIdx;
+                          return `
+                            <button type="button" class="champion-option-btn ${isChosen ? "selected" : ""}" data-champ-role="${role.id}" data-champ-idx="${idx}">
+                              <div>
+                                <div style="font-weight:600;font-size:0.84rem;">${escapeHtml(ag.name)}</div>
+                                <div style="font-size:0.73rem;color:var(--ash);">${escapeHtml(ag.specialty || "Agente de campo")}</div>
+                              </div>
+                              <span style="font-size:0.72rem;font-weight:700;color:${isChosen ? "var(--brass-bright)" : "var(--ash)"};white-space:nowrap;">
+                                ${isChosen ? "★ FRENTE" : "Retaguardia"}
+                              </span>
+                            </button>
+                          `;
+                        })
+                        .join("")}
+                    </div>
+                  `;
+                })
+                .join("")
+            : `<p class="muted">Activa Roles de Jugador en la pestaña 7 (Hoja de Casa) para seleccionar a los agentes del frente.</p>`
+        }
+      </div>
+
+      <!-- Dos Relojes Contrapuestos de Batalla Épica -->
+      <h3 class="panel-heading"><span>Relojes Contrapuestos de la Batalla de Corrin</span></h3>
+      <div class="battle-clocks-grid">
+        <div class="clock-box" style="margin-bottom:0;border-top:3px solid var(--emerald-ally);">
+          <div class="clock-header">
+            <span class="clock-title">Avance hacia la Victoria Imperial</span>
+            <span class="clock-score">${vVal} / 8</span>
+          </div>
+          <div class="clock-pips">
+            ${Array.from({ length: 8 }, (_, i) => `<span class="pip ${i < vVal ? "filled-favor" : ""}"></span>`).join("")}
+          </div>
+          <div class="pool-actions" style="justify-content:flex-start;">
+            <button type="button" class="btn btn-sm" data-a3-vclock="-1">− 1</button>
+            <button type="button" class="btn btn-sm btn-brass" data-a3-vclock="1">+ 1 Victoria</button>
+          </div>
+          <div class="clock-note">${escapeHtml(fmt(cap2.victoryClockStages[vStage]))}</div>
+        </div>
+
+        <div class="clock-box" style="margin-bottom:0;border-top:3px solid var(--crimson);">
+          <div class="clock-header">
+            <span class="clock-title">Desgaste y Supervivencia de ${escapeHtml(state.house.name)}</span>
+            <span class="clock-score" style="color:${lVal >= 6 ? "#ef7467" : "var(--brass)"};">${lVal} / 6</span>
+          </div>
+          <div class="clock-pips">
+            ${Array.from({ length: 6 }, (_, i) => `<span class="pip ${i < lVal ? "filled-danger" : ""}"></span>`).join("")}
+          </div>
+          <div class="pool-actions" style="justify-content:flex-start;">
+            <button type="button" class="btn btn-sm" data-a3-lclock="-1">− 1</button>
+            <button type="button" class="btn btn-sm btn-crimson" data-a3-lclock="1">+ 1 Desgaste Casa</button>
+          </div>
+          <div class="clock-note">${escapeHtml(fmt(cap2.houseLossClockStages[lStage]))}</div>
+        </div>
+      </div>
+
+      <!-- Mapa Táctico de la Batalla de Corrin -->
+      <h3 class="panel-heading"><span>Mapa Táctico — La Batalla de Corrin (Año 88)</span></h3>
+      <div class="map-layout" style="margin-bottom:18px;">
+        <div class="starmap-frame">
+          <svg class="espionage-svg" viewBox="0 0 840 420" role="img" aria-label="${escapeHtml(cap2.tacticalMap.title)}">
+            <text x="18" y="24" fill="#c99b49" opacity="0.75" font-family="Cinzel, serif" font-size="11" letter-spacing="2">${escapeHtml(cap2.tacticalMap.title)}</text>
+            ${linesSvg}
+            ${labelsSvg}
+            ${nodesSvg}
+          </svg>
+        </div>
+
+        <div class="system-dossier">
+          <span class="dossier-badge ${selZone.security >= 4 ? "badge-critical" : "badge-hub"}">Defensa Hostil: Calidad ${selZone.security}</span>
+          <h3>${escapeHtml(selZone.name)}</h3>
+          <p class="sub">${escapeHtml(selZone.kind)}</p>
+          <div class="dossier-meta">
+            <div class="dossier-field">
+              <strong>Fuerza Enemiga en Zona</strong>
+              ${escapeHtml(fmt(selZone.asset))}
+            </div>
+            <div class="dossier-field">
+              <strong>Presencia</strong>
+              ${escapeHtml(fmt(selZone.occupants))}
+            </div>
+          </div>
+          <div class="clue-card">
+            <div class="clue-dc">Reglas Tácticas y Efecto de Activos</div>
+            <div>${escapeHtml(fmt(selZone.clues))}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Escenas de la Batalla Épica -->
+      <h3 class="panel-heading">
+        <span>Guión por Escenas — El Calor de la Batalla</span>
+        <button type="button" class="btn btn-sm btn-brass" id="btn-a3-goto-ending">Ir al Cierre de Campaña (2 Vertientes) →</button>
+      </h3>
+      <div class="scene-list">
+        ${cap2.scenes
+          .map(
+            (sc, idx) => `
+            <article class="scene-item ${idx === 0 ? "open" : ""}">
+              <button class="scene-trigger" type="button">
+                <div class="scene-trigger-left">
+                  <span class="scene-num">${escapeHtml(sc.number)}</span>
+                  <span class="scene-title">${escapeHtml(fmt(sc.title))}</span>
+                  <span class="scene-mode">· ${escapeHtml(sc.mode)}</span>
+                </div>
+                <span class="scene-chevron" style="color:var(--brass);">▾</span>
+              </button>
+              <div class="scene-body">
+                <div class="read-aloud">${escapeHtml(fmt(sc.readAloud))}</div>
+                <p style="font-size:0.9rem;color:var(--sand-muted);margin:0 0 10px;"><strong style="color:var(--sand);">Guía del Master:</strong> ${escapeHtml(fmt(sc.gmGuidance))}</p>
+                <div class="gm-box">
+                  <h4>Pruebas 2d20 Sugeridas</h4>
+                  <ul>${sc.tests.map((t) => `<li>${escapeHtml(fmt(t))}</li>`).join("")}</ul>
+                </div>
+                <div class="gm-box" style="border-left:2px solid var(--spice-blue);">
+                  <h4>Clave Dramática</h4>
+                  <p style="margin:0;color:var(--sand-muted);">${escapeHtml(fmt(sc.architectTip))}</p>
+                </div>
+              </div>
+            </article>
+          `
+          )
+          .join("")}
+      </div>
+
+      <!-- Adversarios Finales de Corrin -->
+      <h3 class="panel-heading" style="margin-top:22px;"><span>Adversarios Finales — Batalla de Corrin</span></h3>
+      <div class="npc-grid">
+        ${cap2.npcs
+          .map((n) => {
+            const dHtml = Object.entries(n.drives)
+              .map(([k, v]) => `<div class="stat-cell"><span class="k">${k}</span><span class="v">${v}</span></div>`)
+              .join("");
+            const sHtml = Object.entries(n.skills)
+              .map(([k, v]) => `<div class="stat-cell"><span class="k">${k}</span><span class="v">${v}</span></div>`)
+              .join("");
+            return `
+              <article class="npc-card faction-${n.faction}">
+                <div class="npc-header">
+                  <div>
+                    <h3>${escapeHtml(fmt(n.name))}</h3>
+                    <div class="npc-title">${escapeHtml(fmt(n.role))}</div>
+                  </div>
+                  <span class="faction-pill pill-${n.faction}">Jefe Final</span>
+                </div>
+                <div class="drive-quote">${escapeHtml(fmt(n.driveStatement))}</div>
+                <div>
+                  <div style="font-size:0.68rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--brass);margin-bottom:4px;">Impulsos</div>
+                  <div class="stat-strip">${dHtml}</div>
+                </div>
+                <div>
+                  <div style="font-size:0.68rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--spice-blue);margin-bottom:4px;">Habilidades</div>
+                  <div class="stat-strip">${sHtml}</div>
+                </div>
+                <div style="font-size:0.81rem;color:var(--sand-muted);line-height:1.5;">
+                  <strong>Enfoques:</strong> ${escapeHtml(n.focuses)}<br>
+                  <strong>Talento:</strong> ${escapeHtml(fmt(n.talent))}
+                </div>
+                <div class="secret-box ${state.hideSpoilers ? "blurred" : ""}" title="Haz clic para mostrar u ocultar secreto">
+                  <strong style="font-size:0.72rem;letter-spacing:0.1em;text-transform:uppercase;color:#f09c92;display:block;margin-bottom:3px;">Secreto / Regla del GM</strong>
+                  <span class="secret-text">${escapeHtml(fmt(n.secret))}</span>
+                </div>
+              </article>
+            `;
+          })
+          .join("")}
+      </div>
+    `;
+
+    // Listeners Sub B
+    sub2.querySelectorAll("[data-champ-role]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.arc3Champions[btn.dataset.champRole] = parseInt(btn.dataset.champIdx, 10);
+        saveState();
+        renderArc3();
+        showToast("Agente Campeón asignado al frente de la Batalla de Corrin.");
+      });
+    });
+
+    sub2.querySelectorAll("[data-a3-vclock]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.arc3VictoryClock = Math.max(0, Math.min(8, (state.arc3VictoryClock || 0) + parseInt(btn.dataset.a3Vclock, 10)));
+        if (state.arc3VictoryClock >= 8 && state.arc3HouseLossClock < 6) {
+          state.arc3SelectedEnding = "victory";
+        }
+        saveState();
+        renderHeaderAndArcs();
+        renderArc3();
+      });
+    });
+
+    sub2.querySelectorAll("[data-a3-lclock]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.arc3HouseLossClock = Math.max(0, Math.min(6, (state.arc3HouseLossClock || 0) + parseInt(btn.dataset.a3Lclock, 10)));
+        if (state.arc3HouseLossClock >= 6) {
+          state.arc3SelectedEnding = "destruction";
+          showToast(`¡Desgaste crítico (6/6)! Vertiente B activada: Destrucción de ${state.house.name}.`);
+        }
+        saveState();
+        renderHeaderAndArcs();
+        renderArc3();
+      });
+    });
+
+    sub2.querySelectorAll("[data-a3-zone]").forEach((node) => {
+      node.addEventListener("click", () => {
+        state.arc3SelectedZoneId = node.dataset.a3Zone;
+        saveState();
+        renderArc3();
+      });
+    });
+
+    document.getElementById("btn-a3-goto-ending").addEventListener("click", () => activateArc3Subtab("arc3-sub-ending"));
+    sub2.querySelectorAll(".scene-trigger").forEach((btn) => {
+      btn.addEventListener("click", () => btn.parentElement.classList.toggle("open"));
+    });
+    sub2.querySelectorAll(".secret-box").forEach((box) => {
+      box.addEventListener("click", () => box.classList.toggle("blurred"));
+    });
+
+    // ── SUB C: CIERRE DE CAMPAÑA (2 VERTIENTES) ──
+    const vic = ARC3.endings.victory;
+    const des = ARC3.endings.destruction;
+    const activeEnd = state.arc3SelectedEnding === "destruction" ? des : vic;
+    const championsStr = getArc3ChampionNames();
+    const fmtEnd = (txt) => fmt(txt).replaceAll("{CHAMPIONS}", championsStr);
+
+    let verdictBanner = `Estado actual de la Batalla de Corrin: <strong>Victoria ${vVal}/8</strong> · <strong>Desgaste de ${escapeHtml(state.house.name)} ${lVal}/6</strong>. Selecciona la vertiente resultante para leer el epílogo oficial.`;
+    if (lVal >= 6) {
+      verdictBanner = `<strong>Veredicto de Batalla:</strong> El Desgaste alcanzó 6/6 — <strong>Vertiente B (Destrucción de ${escapeHtml(state.house.name)})</strong>. El canon original de Dune continúa sin la Casa.`;
+    } else if (vVal >= 8) {
+      verdictBanner = `<strong>Veredicto de Batalla:</strong> Victoria Imperial alcanzada (8/8) con la Casa en pie — <strong>Vertiente A (Victoria y Ascenso de ${escapeHtml(state.house.name)})</strong>.`;
+    }
+
+    const sub3 = document.getElementById("arc3-sub-ending");
+    sub3.innerHTML = `
+      <div class="rule-pill-note" style="margin:0 0 16px;padding:10px 14px;font-size:0.86rem;">
+        ${verdictBanner}
+      </div>
+
+      <div class="endings-selector-grid">
+        <article class="ending-choice-card victory-card ${state.arc3SelectedEnding !== "destruction" ? "active" : ""}" data-select-ending="victory">
+          <span class="agent-tag" style="color:#95cc9f;">${escapeHtml(vic.badge)}</span>
+          <h3 style="margin:0;font-family:var(--font-display);font-size:1.08rem;color:var(--sand);">${escapeHtml(fmtEnd(vic.title))}</h3>
+          <p class="muted" style="font-size:0.84rem;margin:0;">${escapeHtml(fmtEnd(vic.summary))}</p>
+        </article>
+
+        <article class="ending-choice-card destruction-card ${state.arc3SelectedEnding === "destruction" ? "active" : ""}" data-select-ending="destruction">
+          <span class="agent-tag" style="color:#ef9186;">${escapeHtml(des.badge)}</span>
+          <h3 style="margin:0;font-family:var(--font-display);font-size:1.08rem;color:var(--sand);">${escapeHtml(fmtEnd(des.title))}</h3>
+          <p class="muted" style="font-size:0.84rem;margin:0;">${escapeHtml(fmtEnd(des.summary))}</p>
+        </article>
+      </div>
+
+      <div class="epilogue-panel">
+        <div class="agent-tag" style="color:${activeEnd.id === "destruction" ? "#ef9186" : "#95cc9f"};margin-bottom:6px;">
+          EPÍLOGO FINAL · ${escapeHtml(activeEnd.badge)}
+        </div>
+        <h3 style="margin:0 0 10px;font-family:var(--font-display);font-size:1.3rem;color:var(--sand);">${escapeHtml(fmtEnd(activeEnd.title))}</h3>
+        <div class="read-aloud" style="font-size:1.1rem;">${escapeHtml(fmtEnd(activeEnd.readAloud))}</div>
+
+        <div class="gm-box" style="margin-top:14px;">
+          <h4>Empalme con la Historia Canon de Dune</h4>
+          <ul>
+            ${activeEnd.canonNotes.map((note) => `<li>${escapeHtml(fmtEnd(note))}</li>`).join("")}
+          </ul>
+        </div>
+      </div>
+    `;
+
+    sub3.querySelectorAll("[data-select-ending]").forEach((card) => {
+      card.addEventListener("click", () => {
+        state.arc3SelectedEnding = card.dataset.selectEnding;
+        saveState();
+        renderArc3();
+      });
     });
   }
 
@@ -2067,10 +2697,21 @@
   function activateHouseSubtab(subId) {
     state.activeHouseSubtab = subId;
     saveState();
-    document.querySelectorAll(".subtab-btn").forEach((b) => {
+    document.querySelectorAll("[data-subtab]").forEach((b) => {
       b.classList.toggle("active", b.dataset.subtab === subId);
     });
-    document.querySelectorAll(".subtab-pane").forEach((p) => {
+    document.querySelectorAll("#tab-casa .subtab-pane").forEach((p) => {
+      p.classList.toggle("active", p.id === subId);
+    });
+  }
+
+  function activateArc3Subtab(subId) {
+    state.activeArc3Subtab = subId;
+    saveState();
+    document.querySelectorAll("[data-arc3-subtab]").forEach((b) => {
+      b.classList.toggle("active", b.dataset.arc3Subtab === subId);
+    });
+    document.querySelectorAll("#tab-arco3 .subtab-pane").forEach((p) => {
       p.classList.toggle("active", p.id === subId);
     });
   }
@@ -2091,8 +2732,12 @@
       btn.addEventListener("click", () => activateTab(btn.dataset.tab));
     });
 
-    document.querySelectorAll(".subtab-btn").forEach((btn) => {
+    document.querySelectorAll("[data-subtab]").forEach((btn) => {
       btn.addEventListener("click", () => activateHouseSubtab(btn.dataset.subtab));
+    });
+
+    document.querySelectorAll("[data-arc3-subtab]").forEach((btn) => {
+      btn.addEventListener("click", () => activateArc3Subtab(btn.dataset.arc3Subtab));
     });
 
     document.getElementById("btn-jump-house").addEventListener("click", () => {
@@ -2177,7 +2822,12 @@
         roles: state.roles,
         arc1Sealed: state.arc1Sealed,
         arc2MissionOrder: state.arc2MissionOrder,
-        arc2CompletedChapters: state.arc2CompletedChapters
+        arc2CompletedChapters: state.arc2CompletedChapters,
+        arc3Allocations: state.arc3Allocations,
+        arc3Champions: state.arc3Champions,
+        arc3VictoryClock: state.arc3VictoryClock,
+        arc3HouseLossClock: state.arc3HouseLossClock,
+        arc3SelectedEnding: state.arc3SelectedEnding
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
@@ -2201,6 +2851,11 @@
           if (typeof parsed.arc1Sealed === "boolean") state.arc1Sealed = parsed.arc1Sealed;
           if (parsed.arc2MissionOrder) state.arc2MissionOrder = { ...state.arc2MissionOrder, ...parsed.arc2MissionOrder };
           if (parsed.arc2CompletedChapters) state.arc2CompletedChapters = parsed.arc2CompletedChapters;
+          if (parsed.arc3Allocations) state.arc3Allocations = { ...state.arc3Allocations, ...parsed.arc3Allocations };
+          if (parsed.arc3Champions) state.arc3Champions = parsed.arc3Champions;
+          if (typeof parsed.arc3VictoryClock === "number") state.arc3VictoryClock = parsed.arc3VictoryClock;
+          if (typeof parsed.arc3HouseLossClock === "number") state.arc3HouseLossClock = parsed.arc3HouseLossClock;
+          if (parsed.arc3SelectedEnding) state.arc3SelectedEnding = parsed.arc3SelectedEnding;
           saveState();
           renderAll();
           showToast(`Casa ${state.house.name} importada correctamente.`);
@@ -2244,6 +2899,7 @@
         saveState();
         renderTrackers();
         renderChapter2();
+        renderArc3();
       });
     });
 
@@ -2297,6 +2953,9 @@
       state.completedObjectives = {};
       state.arc1Sealed = false;
       state.arc2CompletedChapters = {};
+      state.arc3VictoryClock = 0;
+      state.arc3HouseLossClock = 0;
+      state.arc3SelectedEnding = "victory";
       state.revealHiddenZones = false;
       state.brindisActive = false;
       saveState();
@@ -2314,6 +2973,7 @@
     renderChapter1();
     renderChapter2();
     renderArc2();
+    renderArc3();
     renderEspionageMap();
     renderZoneDossier();
     renderHouseSheet();
@@ -2321,6 +2981,7 @@
     renderNpcs();
     activateTab(state.activeTab);
     activateHouseSubtab(state.activeHouseSubtab);
+    activateArc3Subtab(state.activeArc3Subtab);
   }
 
   bindEvents();

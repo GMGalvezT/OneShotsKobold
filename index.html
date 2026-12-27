@@ -140,14 +140,15 @@
     <!-- COLUMNA DERECHA: ÁREA DE REFERENCIA POR PESTAÑAS -->
     <main class="workspace">
       <nav class="nav-tabs" role="tablist" aria-label="Secciones de la pantalla del Master">
-        <button class="nav-tab active" data-tab="tab-mapa" role="tab" aria-selected="true">1. Mapa Galáctico (80–88)</button>
+        <button class="nav-tab active" data-tab="tab-mapa" role="tab" aria-selected="true">1. Mapa Galáctico</button>
         <button class="nav-tab" data-tab="tab-cap1" role="tab" aria-selected="false">2. Arco I · Cap. 1</button>
         <button class="nav-tab" data-tab="tab-espionaje" role="tab" aria-selected="false">3. Espionaje (Cap. 1)</button>
         <button class="nav-tab" data-tab="tab-cap2" role="tab" aria-selected="false">4. Arco I · Cuarto de Guerra</button>
         <button class="nav-tab" data-tab="tab-arco2" role="tab" aria-selected="false">5. Arco II · Los 3 Frentes</button>
-        <button class="nav-tab" data-tab="tab-casa" role="tab" aria-selected="false">6. Hoja de Casa (15 Roles)</button>
-        <button class="nav-tab" data-tab="tab-npcs" role="tab" aria-selected="false">7. PNJs (Cap. 1)</button>
-        <button class="nav-tab" data-tab="tab-reglas" role="tab" aria-selected="false">8. Reglas 2d20</button>
+        <button class="nav-tab" data-tab="tab-arco3" role="tab" aria-selected="false">6. Arco III · Batalla Final</button>
+        <button class="nav-tab" data-tab="tab-casa" role="tab" aria-selected="false">7. Hoja de Casa (15 Roles)</button>
+        <button class="nav-tab" data-tab="tab-npcs" role="tab" aria-selected="false">8. PNJs (Cap. 1)</button>
+        <button class="nav-tab" data-tab="tab-reglas" role="tab" aria-selected="false">9. Reglas 2d20</button>
       </nav>
 
       <!-- PESTAÑA 1: MAPA GALÁCTICO Y ESTADO DE LA GUERRA -->
@@ -304,7 +305,25 @@
         <div id="arc2-chapter-detail"></div>
       </section>
 
-      <!-- PESTAÑA 6: REGISTRO COMPLETO DE LA CASA (HOUSE RECORD SHEET + 15 ROLES) -->
+      <!-- PESTAÑA 6: ARCO III — EL JUICIO DE CORRIN (AÑO 88 · BATALLA FINAL) -->
+      <section id="tab-arco3" class="tab-pane panel">
+        <div class="section-intro">
+          <h2>Arco III: El Juicio de Corrin (Año 88 — Desenlace de la Yihad)</h2>
+          <p>El último arco concluye los 8 años de campaña en dos capítulos —primero los <strong>Arquitectos</strong> destinando los recursos ganados, luego el <strong>Calor de la Batalla</strong> con <strong>1 Agente por jugador</strong> en primera línea— y cierra en una de <strong>2 vertientes</strong> enlazadas al canon original de <em>Dune</em>.</p>
+        </div>
+
+        <div class="subtab-bar" role="tablist" aria-label="Capítulos y Cierre del Arco III">
+          <button class="subtab-btn active" data-arc3-subtab="arc3-sub-cap1">Cap. III-1: Consejo de Arquitectos (Recursos)</button>
+          <button class="subtab-btn" data-arc3-subtab="arc3-sub-cap2">Cap. III-2: El Calor de la Batalla (1 Agente / PJ)</button>
+          <button class="subtab-btn" data-arc3-subtab="arc3-sub-ending">Cierre de Campaña (2 Vertientes)</button>
+        </div>
+
+        <div id="arc3-sub-cap1" class="subtab-pane active"></div>
+        <div id="arc3-sub-cap2" class="subtab-pane"></div>
+        <div id="arc3-sub-ending" class="subtab-pane"></div>
+      </section>
+
+      <!-- PESTAÑA 7: REGISTRO COMPLETO DE LA CASA (HOUSE RECORD SHEET + 15 ROLES) -->
       <section id="tab-casa" class="tab-pane panel">
         <div class="section-intro" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px;">
           <div>
@@ -573,6 +592,7 @@
 
   <script src="data/campaign-data.js"></script>
   <script src="data/arc2-data.js"></script>
+  <script src="data/arc3-data.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
