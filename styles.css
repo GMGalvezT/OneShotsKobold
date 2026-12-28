@@ -1172,7 +1172,7 @@ body::before {
 
 .npc-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 365px), 1fr));
   gap: 16px;
 }
 
@@ -1184,6 +1184,8 @@ body::before {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .npc-card.faction-aliado { border-top: 3px solid var(--emerald-ally); }
@@ -1228,24 +1230,30 @@ body::before {
 
 .stat-strip {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 6px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  width: 100%;
   text-align: center;
 }
 
 .stat-cell {
+  min-width: 0;
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid var(--border-subtle);
   border-radius: 3px;
-  padding: 5px 4px;
+  padding: 5px 2px;
+  overflow: hidden;
 }
 
 .stat-cell .k {
-  font-size: 0.64rem;
+  font-size: 0.58rem;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.02em;
   color: var(--ash);
   display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .stat-cell .v {
@@ -2369,7 +2377,7 @@ body::before {
 
 .agents-catalog-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(345px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 370px), 1fr));
   gap: 14px;
 }
 
@@ -2382,6 +2390,8 @@ body::before {
   display: flex;
   flex-direction: column;
   gap: 9px;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .catalog-agent-card.is-linked {
@@ -2401,7 +2411,7 @@ body::before {
 
 .catalog-link-controls {
   display: grid;
-  grid-template-columns: 1.25fr 0.85fr auto;
+  grid-template-columns: minmax(0, 1.7fr) minmax(92px, 0.75fr) auto;
   gap: 6px;
   align-items: center;
 }
