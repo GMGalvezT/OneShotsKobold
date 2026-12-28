@@ -147,8 +147,9 @@
         <button class="nav-tab" data-tab="tab-arco2" role="tab" aria-selected="false">5. Arco II · Los 3 Frentes</button>
         <button class="nav-tab" data-tab="tab-arco3" role="tab" aria-selected="false">6. Arco III · Batalla Final</button>
         <button class="nav-tab" data-tab="tab-casa" role="tab" aria-selected="false">7. Hoja de Casa (15 Roles)</button>
-        <button class="nav-tab" data-tab="tab-npcs" role="tab" aria-selected="false">8. PNJs (Cap. 1)</button>
-        <button class="nav-tab" data-tab="tab-reglas" role="tab" aria-selected="false">9. Reglas 2d20</button>
+        <button class="nav-tab" data-tab="tab-agentes" role="tab" aria-selected="false">8. Agentes (40)</button>
+        <button class="nav-tab" data-tab="tab-npcs" role="tab" aria-selected="false">9. PNJs (Cap. 1)</button>
+        <button class="nav-tab" data-tab="tab-reglas" role="tab" aria-selected="false">10. Reglas 2d20</button>
       </nav>
 
       <!-- PESTAÑA 1: MAPA GALÁCTICO Y ESTADO DE LA GUERRA -->
@@ -507,7 +508,34 @@
         </div>
       </section>
 
-      <!-- PESTAÑA 5: DRAMATIS PERSONAE -->
+      <!-- PESTAÑA 8: CATÁLOGO DE 40 AGENTES Y VINCULACIÓN A ROLES -->
+      <section id="tab-agentes" class="tab-pane panel">
+        <div class="section-intro" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px;">
+          <div>
+            <h2>Catálogo de Agentes de la Casa (40 Fichas Dune 2d20)</h2>
+            <p>Elige entre <strong>40 agentes pregenerados</strong> con estadísticas completas de <em>Dune 2d20</em> (Impulsos, Habilidades, Enfoques, Talentos y Activos) y vincúlalos directamente a cualquiera de las <strong>3 ranuras</strong> de los Roles de Jugador.</p>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <span class="mini-loc-pill" id="agents-catalog-summary">0 / 40 Vinculados</span>
+            <button type="button" class="btn btn-sm btn-brass" id="btn-catalog-goto-roles">Ir a los 15 Roles →</button>
+          </div>
+        </div>
+
+        <div class="agents-catalog-toolbar">
+          <input type="search" id="input-agent-search" class="agent-search-input" placeholder="Buscar por nombre, especialidad, enfoque o misión (ej. Ix, veneno, Mentat)...">
+          <div style="display:flex;flex-wrap:wrap;gap:6px;" id="agent-status-filters">
+            <button type="button" class="btn btn-sm btn-brass" data-ag-status="all">Todos (40)</button>
+            <button type="button" class="btn btn-sm" data-ag-status="available">Disponibles</button>
+            <button type="button" class="btn btn-sm" data-ag-status="linked">Vinculados a Roles</button>
+          </div>
+        </div>
+
+        <div class="filter-row" id="agent-category-filters"></div>
+
+        <div class="agents-catalog-grid" id="agents-catalog-grid"></div>
+      </section>
+
+      <!-- PESTAÑA 9: DRAMATIS PERSONAE -->
       <section id="tab-npcs" class="tab-pane panel">
         <div class="section-intro">
           <h2>Dramatis Personae — Capítulo 1</h2>
@@ -588,11 +616,27 @@
     </main>
   </div>
 
+  <!-- Modal de Ficha Rápida de Agente 2d20 -->
+  <div class="modal-backdrop" id="agent-stat-modal" role="dialog" aria-modal="true" aria-labelledby="modal-agent-name" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <span class="agent-tag" id="modal-agent-category">FICHA DE AGENTE 2D20</span>
+          <h3 id="modal-agent-name" style="margin:2px 0 0;font-family:var(--font-display);font-size:1.25rem;color:var(--sand);"></h3>
+          <div id="modal-agent-sub" class="muted" style="font-size:0.83rem;"></div>
+        </div>
+        <button type="button" class="btn btn-sm" id="btn-close-agent-modal" aria-label="Cerrar ficha">✕ Cerrar</button>
+      </div>
+      <div id="modal-agent-body"></div>
+    </div>
+  </div>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="data/campaign-data.js"></script>
   <script src="data/arc2-data.js"></script>
   <script src="data/arc3-data.js"></script>
+  <script src="data/agents-catalog.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -7,6 +7,7 @@
   const DATA = window.DUNE_CAMPAIGN_DATA;
   const ARC2 = window.DUNE_ARC2_DATA;
   const ARC3 = window.DUNE_ARC3_DATA;
+  const AGENTS_CATALOG = window.DUNE_AGENTS_CATALOG;
   const STORAGE_KEY = "dune_butlerian_80ag_state_v2";
 
   const defaultState = {
@@ -17,6 +18,9 @@
     selectedZoneId: "zona-cripta",
     npcFilter: "all",
     roleFilter: "all",
+    agentCategoryFilter: "all",
+    agentStatusFilter: "all",
+    agentSearchQuery: "",
     hideSpoilers: false,
     revealHiddenZones: false,
     brindisActive: false,
@@ -63,6 +67,22 @@
   };
 
   let state = loadState();
+  hydrateCatalogLinks();
+
+  function hydrateCatalogLinks() {
+    if (!AGENTS_CATALOG || !Array.isArray(AGENTS_CATALOG.agents)) return;
+    const byName = Object.fromEntries(
+      AGENTS_CATALOG.agents.map((a) => [a.name.toLowerCase(), a])
+    );
+    state.roles.forEach((role) => {
+      if (!Array.isArray(role.agents)) return;
+      role.agents.forEach((ag) => {
+        if (!ag.catalogId && ag.name && byName[ag.name.toLowerCase()]) {
+          ag.catalogId = byName[ag.name.toLowerCase()].id;
+        }
+      });
+    });
+  }
 
   function loadState() {
     try {
@@ -1742,15 +1762,18 @@
                         .map((ag, idx) => {
                           const isChosen = idx === chosenIdx;
                           return `
-                            <button type="button" class="champion-option-btn ${isChosen ? "selected" : ""}" data-champ-role="${role.id}" data-champ-idx="${idx}">
-                              <div>
-                                <div style="font-weight:600;font-size:0.84rem;">${escapeHtml(ag.name)}</div>
-                                <div style="font-size:0.73rem;color:var(--ash);">${escapeHtml(ag.specialty || "Agente de campo")}</div>
-                              </div>
-                              <span style="font-size:0.72rem;font-weight:700;color:${isChosen ? "var(--brass-bright)" : "var(--ash)"};white-space:nowrap;">
-                                ${isChosen ? "★ FRENTE" : "Retaguardia"}
-                              </span>
-                            </button>
+                            <div style="display:flex;gap:5px;align-items:stretch;">
+                              <button type="button" class="champion-option-btn ${isChosen ? "selected" : ""}" data-champ-role="${role.id}" data-champ-idx="${idx}" style="flex:1;">
+                                <div>
+                                  <div style="font-weight:600;font-size:0.84rem;">${escapeHtml(ag.name)}</div>
+                                  <div style="font-size:0.73rem;color:var(--ash);">${escapeHtml(ag.specialty || "Agente de campo")}</div>
+                                </div>
+                                <span style="font-size:0.72rem;font-weight:700;color:${isChosen ? "var(--brass-bright)" : "var(--ash)"};white-space:nowrap;">
+                                  ${isChosen ? "★ FRENTE" : "Retaguardia"}
+                                </span>
+                              </button>
+                              ${ag.catalogId ? `<button type="button" class="btn btn-sm" data-a3-view-stat="${ag.catalogId}" title="Ver ficha 2d20">Ficha</button>` : ""}
+                            </div>
                           `;
                         })
                         .join("")}
@@ -1917,6 +1940,10 @@
         renderArc3();
         showToast("Agente Campeón asignado al frente de la Batalla de Corrin.");
       });
+    });
+
+    sub2.querySelectorAll("[data-a3-view-stat]").forEach((btn) => {
+      btn.addEventListener("click", () => openAgentStatModal(btn.dataset.a3ViewStat));
     });
 
     sub2.querySelectorAll("[data-a3-vclock]").forEach((btn) => {
@@ -2405,7 +2432,285 @@
     });
   }
 
-  /* ── RENDER LOS 15 ROLES DE LA CASA (TAB 4 - SUB B) ──────────────────── */
+  /* ── CATÁLOGO DE 40 AGENTES: HELPERS Y MODAL 2D20 ────────────────────── */
+
+  function getCatalogAgentById(id) {
+    if (!id || !AGENTS_CATALOG) return null;
+    return AGENTS_CATALOG.agents.find((a) => a.id === id) || null;
+  }
+
+  function getCategoryLabel(catId) {
+    if (!AGENTS_CATALOG) return "";
+    const c = AGENTS_CATALOG.categories.find((item) => item.id === catId);
+    return c ? c.label : catId;
+  }
+
+  function findAgentLink(catalogId) {
+    if (!catalogId) return null;
+    const players = getPlayerRoles();
+    for (const role of players) {
+      ensureThreeAgents(role);
+      const slotIdx = role.agents.findIndex((ag) => ag.catalogId === catalogId);
+      if (slotIdx !== -1) {
+        return { role, slotIdx };
+      }
+    }
+    return null;
+  }
+
+  function linkCatalogAgentToRole(catalogId, targetRoleId, slotIdx) {
+    const catAg = getCatalogAgentById(catalogId);
+    const targetRole = state.roles.find((r) => r.id === targetRoleId && r.occupancy === "player");
+    if (!catAg || !targetRole) return;
+    ensureThreeAgents(targetRole);
+
+    // Si este agente ya estaba vinculado en otro rol/ranura, desvincularlo primero
+    state.roles.forEach((r) => {
+      if (!Array.isArray(r.agents)) return;
+      r.agents.forEach((ag, i) => {
+        if (ag.catalogId === catalogId && !(r.id === targetRoleId && i === slotIdx)) {
+          delete ag.catalogId;
+          ag.name = `${r.shortRole} · Agente ${i + 1}`;
+          ag.specialty = "Sin asignar del catálogo";
+        }
+      });
+    });
+
+    const slot = targetRole.agents[slotIdx];
+    slot.catalogId = catAg.id;
+    slot.name = catAg.name;
+    slot.specialty = catAg.specialty;
+
+    saveState();
+    renderAll();
+    showToast(`${catAg.name} vinculado a ${targetRole.shortRole} (Ranura #${slotIdx + 1}).`);
+  }
+
+  function unlinkCatalogAgent(catalogId) {
+    const link = findAgentLink(catalogId);
+    if (!link) return;
+    const ag = link.role.agents[link.slotIdx];
+    const oldName = ag.name;
+    delete ag.catalogId;
+    ag.name = `${link.role.shortRole} · Agente ${link.slotIdx + 1}`;
+    ag.specialty = "Disponible para elegir del catálogo";
+    saveState();
+    renderAll();
+    showToast(`${oldName} desvinculado de ${link.role.shortRole}.`);
+  }
+
+  function openAgentStatModal(catalogId) {
+    const ag = getCatalogAgentById(catalogId);
+    if (!ag) return;
+    const modal = document.getElementById("agent-stat-modal");
+    const link = findAgentLink(catalogId);
+
+    document.getElementById("modal-agent-category").textContent =
+      `${getCategoryLabel(ag.category).toUpperCase()} · ${ag.recommendedMission.toUpperCase()}`;
+    document.getElementById("modal-agent-name").textContent = ag.name;
+    document.getElementById("modal-agent-sub").textContent =
+      `${ag.archetype} — ${ag.specialty}${link ? ` · Vinculado a ${link.role.shortRole} (${link.role.playerName || "Jugador"})` : " · Disponible en catálogo"}`;
+
+    const dHtml = Object.entries(ag.drives)
+      .map(([k, v]) => `<div class="stat-cell"><span class="k">${k}</span><span class="v">${v}</span></div>`)
+      .join("");
+    const sHtml = Object.entries(ag.skills)
+      .map(([k, v]) => `<div class="stat-cell"><span class="k">${k}</span><span class="v">${v}</span></div>`)
+      .join("");
+
+    document.getElementById("modal-agent-body").innerHTML = `
+      <div class="drive-quote" style="margin-bottom:12px;">${escapeHtml(ag.driveStatement)}</div>
+      <div style="margin-bottom:10px;">
+        <div style="font-size:0.7rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--brass);margin-bottom:4px;">Impulsos</div>
+        <div class="stat-strip">${dHtml}</div>
+      </div>
+      <div style="margin-bottom:12px;">
+        <div style="font-size:0.7rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--spice-blue);margin-bottom:4px;">Habilidades</div>
+        <div class="stat-strip">${sHtml}</div>
+      </div>
+      <div class="gm-box" style="margin-top:0;">
+        <h4>Detalles Mecánicos (Dune 2d20)</h4>
+        <div style="font-size:0.85rem;color:var(--sand-muted);line-height:1.58;">
+          <strong style="color:var(--sand);">Enfoques:</strong> ${escapeHtml(ag.focuses)}<br>
+          <strong style="color:var(--sand);">Rasgos:</strong> ${escapeHtml(ag.traits)}<br>
+          <strong style="color:var(--sand);">Talento:</strong> ${escapeHtml(ag.talent)}<br>
+          <strong style="color:var(--sand);">Activos Iniciales:</strong> ${escapeHtml(ag.assets)}<br>
+          <strong style="color:var(--sand);">Misión Recomendada:</strong> ${escapeHtml(ag.recommendedMission)}
+        </div>
+      </div>
+    `;
+
+    modal.hidden = false;
+  }
+
+  function closeAgentStatModal() {
+    const modal = document.getElementById("agent-stat-modal");
+    if (modal) modal.hidden = true;
+  }
+
+  /* ── RENDER CATÁLOGO DE 40 AGENTES (TAB 8) ───────────────────────────── */
+
+  function renderAgentsCatalog() {
+    if (!AGENTS_CATALOG || !Array.isArray(AGENTS_CATALOG.agents)) return;
+
+    const players = getPlayerRoles();
+    const linkedMap = {};
+    players.forEach((role) => {
+      ensureThreeAgents(role);
+      role.agents.forEach((ag, idx) => {
+        if (ag.catalogId) {
+          linkedMap[ag.catalogId] = { role, slotIdx: idx };
+        }
+      });
+    });
+
+    const totalLinked = Object.keys(linkedMap).length;
+    const summaryEl = document.getElementById("agents-catalog-summary");
+    if (summaryEl) {
+      summaryEl.textContent = `${totalLinked} / ${AGENTS_CATALOG.agents.length} Vinculados`;
+    }
+
+    // Filtros de categoría
+    const catBox = document.getElementById("agent-category-filters");
+    if (catBox) {
+      const catButtons = [
+        `<button type="button" class="btn btn-sm ${state.agentCategoryFilter === "all" ? "btn-brass" : ""}" data-ag-cat="all">Todas (${AGENTS_CATALOG.agents.length})</button>`
+      ].concat(
+        AGENTS_CATALOG.categories.map((cat) => {
+          const cnt = AGENTS_CATALOG.agents.filter((a) => a.category === cat.id).length;
+          return `<button type="button" class="btn btn-sm ${state.agentCategoryFilter === cat.id ? "btn-brass" : ""}" data-ag-cat="${cat.id}">${escapeHtml(cat.label)} (${cnt})</button>`;
+        })
+      );
+      catBox.innerHTML = catButtons.join("");
+
+      catBox.querySelectorAll("[data-ag-cat]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.agentCategoryFilter = btn.dataset.agCat;
+          renderAgentsCatalog();
+        });
+      });
+    }
+
+    // Filtrar agentes
+    const q = (state.agentSearchQuery || "").trim().toLowerCase();
+    const filtered = AGENTS_CATALOG.agents.filter((ag) => {
+      if (state.agentCategoryFilter !== "all" && ag.category !== state.agentCategoryFilter) return false;
+      const isLinked = !!linkedMap[ag.id];
+      if (state.agentStatusFilter === "available" && isLinked) return false;
+      if (state.agentStatusFilter === "linked" && !isLinked) return false;
+      if (q) {
+        const hay = `${ag.name} ${ag.archetype} ${ag.specialty} ${ag.focuses} ${ag.traits} ${ag.talent} ${ag.assets} ${ag.recommendedMission} ${getCategoryLabel(ag.category)}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const grid = document.getElementById("agents-catalog-grid");
+    if (!grid) return;
+
+    if (filtered.length === 0) {
+      grid.innerHTML = `<p class="muted" style="grid-column:1/-1;padding:18px;background:var(--bg-inset);border-radius:6px;">No hay agentes que coincidan con los filtros actuales.</p>`;
+      return;
+    }
+
+    const roleOptionsHtml = (selectedRoleId) =>
+      players
+        .map(
+          (r) => `<option value="${r.id}" ${r.id === selectedRoleId ? "selected" : ""}>${escapeHtml(r.shortRole)} (${escapeHtml(r.playerName || "PJ")})</option>`
+        )
+        .join("");
+
+    grid.innerHTML = filtered
+      .map((ag) => {
+        const link = linkedMap[ag.id];
+        const dHtml = Object.entries(ag.drives)
+          .map(([k, v]) => `<div class="stat-cell"><span class="k">${k}</span><span class="v">${v}</span></div>`)
+          .join("");
+        const sHtml = Object.entries(ag.skills)
+          .map(([k, v]) => `<div class="stat-cell"><span class="k">${k}</span><span class="v">${v}</span></div>`)
+          .join("");
+
+        const defaultRoleId = link ? link.role.id : players[0] ? players[0].id : "";
+        const defaultSlot = link ? link.slotIdx : 0;
+
+        const linkControls = players.length
+          ? `
+            ${
+              link
+                ? `<div class="linked-banner">
+                     <span>✓ <strong>${escapeHtml(link.role.shortRole)}</strong> (${escapeHtml(link.role.playerName || "PJ")}) · Agente #${link.slotIdx + 1}</span>
+                     <button type="button" class="btn btn-sm btn-crimson" data-unlink-cat="${ag.id}" style="padding:2px 7px;font-size:0.72rem;">Desvincular</button>
+                   </div>`
+                : ""
+            }
+            <div class="catalog-link-controls">
+              <select data-link-role-for="${ag.id}" title="Rol de Jugador destino">
+                ${roleOptionsHtml(defaultRoleId)}
+              </select>
+              <select data-link-slot-for="${ag.id}" title="Ranura de Agente (1–3)">
+                <option value="0" ${defaultSlot === 0 ? "selected" : ""}>Ranura #1</option>
+                <option value="1" ${defaultSlot === 1 ? "selected" : ""}>Ranura #2</option>
+                <option value="2" ${defaultSlot === 2 ? "selected" : ""}>Ranura #3</option>
+              </select>
+              <button type="button" class="btn btn-sm ${link ? "" : "btn-brass"}" data-do-link="${ag.id}">${link ? "Mover" : "Vincular"}</button>
+            </div>
+          `
+          : `<div class="muted" style="font-size:0.76rem;">Activa al menos 1 Rol como Jugador en la pestaña 7 para vincular agentes.</div>`;
+
+        return `
+          <article class="catalog-agent-card ${link ? "is-linked" : ""}">
+            <div class="npc-header">
+              <div>
+                <h3>${escapeHtml(ag.name)}</h3>
+                <div class="npc-title">${escapeHtml(ag.archetype)} · ${escapeHtml(ag.specialty)}</div>
+              </div>
+              <span class="faction-pill ${link ? "pill-aliado" : "pill-neutral"}">${escapeHtml(getCategoryLabel(ag.category).split(" ")[0])}</span>
+            </div>
+
+            <div class="drive-quote">${escapeHtml(ag.driveStatement)}</div>
+
+            <div>
+              <div style="font-size:0.66rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--brass);margin-bottom:3px;">Impulsos</div>
+              <div class="stat-strip">${dHtml}</div>
+            </div>
+
+            <div>
+              <div style="font-size:0.66rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--spice-blue);margin-bottom:3px;">Habilidades</div>
+              <div class="stat-strip">${sHtml}</div>
+            </div>
+
+            <div style="font-size:0.79rem;color:var(--sand-muted);line-height:1.48;">
+              <strong style="color:var(--sand);">Enfoques:</strong> ${escapeHtml(ag.focuses)}<br>
+              <strong style="color:var(--sand);">Rasgos:</strong> ${escapeHtml(ag.traits)}<br>
+              <strong style="color:var(--sand);">Talento:</strong> ${escapeHtml(ag.talent)}<br>
+              <strong style="color:var(--sand);">Activos:</strong> ${escapeHtml(ag.assets)}<br>
+              <strong style="color:var(--brass);">Ideal para:</strong> ${escapeHtml(ag.recommendedMission)}
+            </div>
+
+            <div class="catalog-link-bar">
+              ${linkControls}
+            </div>
+          </article>
+        `;
+      })
+      .join("");
+
+    grid.querySelectorAll("[data-do-link]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const catId = btn.dataset.doLink;
+        const roleSel = grid.querySelector(`[data-link-role-for="${catId}"]`);
+        const slotSel = grid.querySelector(`[data-link-slot-for="${catId}"]`);
+        if (!roleSel || !slotSel) return;
+        linkCatalogAgentToRole(catId, roleSel.value, parseInt(slotSel.value, 10));
+      });
+    });
+
+    grid.querySelectorAll("[data-unlink-cat]").forEach((btn) => {
+      btn.addEventListener("click", () => unlinkCatalogAgent(btn.dataset.unlinkCat));
+    });
+  }
+
+  /* ── RENDER LOS 15 ROLES DE LA CASA (TAB 7 - SUB B) ──────────────────── */
 
   function renderRolesGrid() {
     const grid = document.getElementById("roles-grid");
@@ -2413,6 +2718,32 @@
       DATA.starSystems.map((s) => `<option value="${s.id}" ${s.id === sel ? "selected" : ""}>${escapeHtml(s.name.replace("Sistema ", ""))}</option>`).join("");
     const zoneOptions = (sel) =>
       DATA.espionageMap.zones.map((z) => `<option value="${z.id}" ${z.id === sel ? "selected" : ""}>${escapeHtml(z.shortName || z.name)}</option>`).join("");
+
+    // Mapa de agentes del catálogo ya vinculados
+    const linkedByCatId = {};
+    getPlayerRoles().forEach((r) => {
+      ensureThreeAgents(r);
+      r.agents.forEach((a, i) => {
+        if (a.catalogId) linkedByCatId[a.catalogId] = `${r.shortRole} #${i + 1}`;
+      });
+    });
+
+    const catalogPickerOptions = (currentCatId) => {
+      if (!AGENTS_CATALOG) return `<option value="">— Personalizado —</option>`;
+      const groups = AGENTS_CATALOG.categories
+        .map((cat) => {
+          const items = AGENTS_CATALOG.agents
+            .filter((a) => a.category === cat.id)
+            .map((a) => {
+              const taken = linkedByCatId[a.id] && a.id !== currentCatId ? ` [En uso: ${linkedByCatId[a.id]}]` : "";
+              return `<option value="${a.id}" ${a.id === currentCatId ? "selected" : ""}>${escapeHtml(a.name)} — ${escapeHtml(a.specialty)}${escapeHtml(taken)}</option>`;
+            })
+            .join("");
+          return `<optgroup label="${escapeHtml(cat.label)}">${items}</optgroup>`;
+        })
+        .join("");
+      return `<option value="">— Elegir del Catálogo (40) o editar manual —</option>${groups}`;
+    };
 
     const filtered = state.roles.filter((r) => {
       if (state.roleFilter === "all") return true;
@@ -2434,6 +2765,16 @@
                 .map(
                   (ag, idx) => `
                   <div class="role-agent-row">
+                    <div class="role-agent-catalog-bar">
+                      <select title="Vincular desde el Catálogo de 40 Agentes" data-pick-cat-role="${role.id}" data-pick-cat-idx="${idx}">
+                        ${catalogPickerOptions(ag.catalogId || "")}
+                      </select>
+                      ${
+                        ag.catalogId
+                          ? `<button type="button" class="btn btn-sm btn-brass" data-view-agent-stat="${ag.catalogId}" style="padding:4px 8px;font-size:0.72rem;white-space:nowrap;">Ficha 2d20</button>`
+                          : ""
+                      }
+                    </div>
                     <div class="role-agent-top">
                       <input type="text" placeholder="Nombre Agente ${idx + 1}" data-role-id="${role.id}" data-ag-idx="${idx}" data-ag-field="name" value="${escapeHtml(ag.name)}">
                       <input type="text" placeholder="Especialidad" data-role-id="${role.id}" data-ag-idx="${idx}" data-ag-field="specialty" value="${escapeHtml(ag.specialty || "")}">
@@ -2499,6 +2840,29 @@
       .join("");
 
     // Eventos de los 15 Roles
+    grid.querySelectorAll("[data-pick-cat-role]").forEach((sel) => {
+      sel.addEventListener("change", () => {
+        const roleId = sel.dataset.pickCatRole;
+        const idx = parseInt(sel.dataset.pickCatIdx, 10);
+        if (!sel.value) {
+          const role = state.roles.find((r) => r.id === roleId);
+          if (role && role.agents[idx]) {
+            delete role.agents[idx].catalogId;
+            saveState();
+            renderRolesGrid();
+            renderAgentsCatalog();
+            renderArc3();
+          }
+          return;
+        }
+        linkCatalogAgentToRole(sel.value, roleId, idx);
+      });
+    });
+
+    grid.querySelectorAll("[data-view-agent-stat]").forEach((btn) => {
+      btn.addEventListener("click", () => openAgentStatModal(btn.dataset.viewAgentStat));
+    });
+
     grid.querySelectorAll("[data-role-occ]").forEach((sel) => {
       sel.addEventListener("change", () => {
         const role = state.roles.find((r) => r.id === sel.dataset.roleOcc);
@@ -2512,15 +2876,7 @@
           showToast(`${role.shortRole} asignado a Jugador con 3 Agentes listos.`);
         }
         saveState();
-        renderHeaderAndArcs();
-        renderTrackers();
-        renderSidebarRoster();
-        renderRolesGrid();
-        renderGalaxyMap();
-        renderSystemDossier();
-        renderEspionageMap();
-        renderZoneDossier();
-        renderChapter2();
+        renderAll();
       });
     });
 
@@ -2534,6 +2890,8 @@
         renderSystemDossier();
         renderZoneDossier();
         renderChapter2();
+        renderArc3();
+        renderAgentsCatalog();
       });
     });
 
@@ -2550,6 +2908,9 @@
         renderEspionageMap();
         renderZoneDossier();
         renderChapter2();
+        renderArc2();
+        renderArc3();
+        renderAgentsCatalog();
       });
     });
 
@@ -2944,6 +3305,46 @@
       renderNpcs();
     });
 
+    // Catálogo de 40 Agentes: búsqueda, filtros y modal de ficha 2d20
+    const agSearch = document.getElementById("input-agent-search");
+    if (agSearch) {
+      agSearch.addEventListener("input", (e) => {
+        state.agentSearchQuery = e.target.value;
+        renderAgentsCatalog();
+      });
+    }
+
+    document.querySelectorAll("[data-ag-status]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.agentStatusFilter = btn.dataset.agStatus;
+        document.querySelectorAll("[data-ag-status]").forEach((b) => b.classList.remove("btn-brass"));
+        btn.classList.add("btn-brass");
+        renderAgentsCatalog();
+      });
+    });
+
+    const btnCatRoles = document.getElementById("btn-catalog-goto-roles");
+    if (btnCatRoles) {
+      btnCatRoles.addEventListener("click", () => {
+        activateTab("tab-casa");
+        activateHouseSubtab("house-sub-roles");
+      });
+    }
+
+    const btnCloseModal = document.getElementById("btn-close-agent-modal");
+    if (btnCloseModal) {
+      btnCloseModal.addEventListener("click", closeAgentStatModal);
+    }
+    const modalBackdrop = document.getElementById("agent-stat-modal");
+    if (modalBackdrop) {
+      modalBackdrop.addEventListener("click", (e) => {
+        if (e.target === modalBackdrop) closeAgentStatModal();
+      });
+    }
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeAgentStatModal();
+    });
+
     // Reiniciar Contadores
     document.getElementById("btn-reset-session").addEventListener("click", () => {
       const typeMeta = DATA.houseCatalog.houseTypes.find((t) => t.value === state.house.houseType) || DATA.houseCatalog.houseTypes[2];
@@ -2978,6 +3379,7 @@
     renderZoneDossier();
     renderHouseSheet();
     renderRolesGrid();
+    renderAgentsCatalog();
     renderNpcs();
     activateTab(state.activeTab);
     activateHouseSubtab(state.activeHouseSubtab);

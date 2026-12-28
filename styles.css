@@ -2334,3 +2334,158 @@ body::before {
   border-radius: var(--radius-md);
   padding: 22px;
 }
+
+
+/* ── CATALOG OF 40 AGENTS & ROLE LINKING + STAT MODAL ────────────────────── */
+
+.agents-catalog-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  background: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+}
+
+.agent-search-input {
+  flex: 1 1 280px;
+  background: var(--bg-obsidian);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--sand);
+  padding: 8px 12px;
+  font-family: var(--font-sans);
+  font-size: 0.88rem;
+}
+
+.agent-search-input:focus {
+  outline: none;
+  border-color: var(--brass-bright);
+}
+
+.agents-catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(345px, 1fr));
+  gap: 14px;
+}
+
+.catalog-agent-card {
+  background: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  border-top: 3px solid var(--spice-blue);
+  border-radius: var(--radius-md);
+  padding: 14px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.catalog-agent-card.is-linked {
+  border-top-color: var(--emerald-ally);
+  border-color: rgba(93, 143, 104, 0.55);
+  background: linear-gradient(180deg, rgba(93, 143, 104, 0.12), rgba(16, 13, 10, 0.96));
+}
+
+.catalog-link-bar {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.catalog-link-controls {
+  display: grid;
+  grid-template-columns: 1.25fr 0.85fr auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.catalog-link-controls select {
+  width: 100%;
+  background: var(--bg-obsidian);
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
+  color: var(--sand);
+  padding: 5px 7px;
+  font-size: 0.78rem;
+}
+
+.linked-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  background: var(--emerald-soft);
+  border: 1px solid rgba(93, 143, 104, 0.45);
+  border-radius: var(--radius-sm);
+  padding: 6px 9px;
+  font-size: 0.78rem;
+  color: #a4d9ae;
+}
+
+.role-agent-catalog-bar {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.role-agent-catalog-bar select {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+
+.role-agent-catalog-bar .btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+/* Modal Ficha Rápida de Agente */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(6, 5, 4, 0.82);
+  backdrop-filter: blur(3px);
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.modal-backdrop[hidden] {
+  display: none;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 580px;
+  max-height: 88vh;
+  overflow-y: auto;
+  background: linear-gradient(180deg, var(--bg-surface) 0%, var(--bg-basalt) 100%);
+  border: 1px solid var(--brass);
+  border-radius: var(--radius-md);
+  padding: 20px;
+  box-shadow: var(--shadow-deep);
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.modal-header .btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}

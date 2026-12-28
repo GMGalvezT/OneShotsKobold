@@ -185,9 +185,9 @@ window.DUNE_CAMPAIGN_DATA = {
       characterName: "Lady/Lord Enviado",
       traits: "Diplomático Imperial, Lectura de Corte",
       agents: [
-        { id: "ag-envoy-1", name: "Kaelen Vos", specialty: "Cortesano / Rumores", assignedSystem: "corrino", assignedZone: "zona-corte" },
-        { id: "ag-envoy-2", name: "Sera Nadir", specialty: "Mensajera Cifrada", assignedSystem: "corrino", assignedZone: "zona-cripta" },
-        { id: "ag-envoy-3", name: "Tarek Lin", specialty: "Observador de Protocolo", assignedSystem: "rossak", assignedZone: "zona-claustro" }
+        { id: "ag-envoy-1", catalogId: "ag-06", name: "Kaelen Vos", specialty: "Diplomacia y Rumores", assignedSystem: "corrino", assignedZone: "zona-corte" },
+        { id: "ag-envoy-2", catalogId: "ag-07", name: "Sera Nadir", specialty: "Protocolo y Correo Imperial", assignedSystem: "corrino", assignedZone: "zona-cripta" },
+        { id: "ag-envoy-3", catalogId: "ag-08", name: "Tarek Lin", specialty: "Lectura Política y Alianzas", assignedSystem: "rossak", assignedZone: "zona-claustro" }
       ]
     },
     {
@@ -222,9 +222,9 @@ window.DUNE_CAMPAIGN_DATA = {
       characterName: "Maestro de Sombras",
       traits: "Red de Informantes, Mente Fría",
       agents: [
-        { id: "ag-spy-1", name: "Vex Arlan", specialty: "Infiltrador / Cerrajería", assignedSystem: "corrino", assignedZone: "zona-archivos" },
-        { id: "ag-spy-2", name: "Nyx Corvo", specialty: "Falsificación y Disfraz", assignedSystem: "corrino", assignedZone: "zona-corte" },
-        { id: "ag-spy-3", name: "Orin Dael", specialty: "Escucha y Vigilancia", assignedSystem: "ix", assignedZone: "zona-claustro" }
+        { id: "ag-spy-1", catalogId: "ag-01", name: "Vex Arlan", specialty: "Infiltración y Cerrajería", assignedSystem: "corrino", assignedZone: "zona-archivos" },
+        { id: "ag-spy-2", catalogId: "ag-02", name: "Nyx Corvo", specialty: "Falsificación y Disfraz", assignedSystem: "corrino", assignedZone: "zona-corte" },
+        { id: "ag-spy-3", catalogId: "ag-03", name: "Orin Dael", specialty: "Vigilancia y Contraespionaje", assignedSystem: "ix", assignedZone: "zona-claustro" }
       ]
     },
     {
@@ -270,9 +270,9 @@ window.DUNE_CAMPAIGN_DATA = {
       characterName: "Comandante Estratega",
       traits: "Táctica de Flota, Veterano de Asedio",
       agents: [
-        { id: "ag-war-1", name: "Dax Korran", specialty: "Asalto y Escolta", assignedSystem: "corrino", assignedZone: "zona-guardia" },
-        { id: "ag-war-2", name: "Mira Sael", specialty: "Reconocimiento Táctico", assignedSystem: "bela-tegeuse", assignedZone: "zona-cripta" },
-        { id: "ag-war-3", name: "Bram Torg", specialty: "Zapador Anti-Máquinas", assignedSystem: "ginaz", assignedZone: "zona-guardia" }
+        { id: "ag-war-1", catalogId: "ag-11", name: "Dax Korran", specialty: "Asalto y Escolta Pesada", assignedSystem: "corrino", assignedZone: "zona-guardia" },
+        { id: "ag-war-2", catalogId: "ag-12", name: "Mira Sael", specialty: "Reconocimiento Táctico", assignedSystem: "bela-tegeuse", assignedZone: "zona-cripta" },
+        { id: "ag-war-3", catalogId: "ag-26", name: "Bram Torg", specialty: "Demoliciones y Perturbadores", assignedSystem: "ginaz", assignedZone: "zona-guardia" }
       ]
     },
     {
